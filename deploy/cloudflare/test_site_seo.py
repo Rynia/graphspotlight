@@ -31,6 +31,14 @@ class SiteSeoTests(unittest.TestCase):
         }:
             if name.endswith(".html"):
                 files[name] = html
+        for name in compact.BLOG:
+            slug = name.split("/")[1]
+            if slug != "index.html":
+                card = f"/blog/social/{slug}-0123abcd.png"
+                files[name] = html.replace(b"</head>", (
+                    f'<meta property="og:image" content="https://graphspotlight.invalid{card}">'
+                    '<meta property="og:image:alt" content="A graph"></head>').encode())
+                files[card[1:]] = (prepare.HERE.parents[1] / "scripts" / "site-social-gallery.png").read_bytes()
         for image in seo.SOCIAL:
             variant = image.rsplit("/", 1)[1]
             files[image[1:]] = (prepare.HERE.parents[1] / "scripts" / f"site-social-{variant}").read_bytes()
@@ -100,6 +108,33 @@ class SiteSeoTests(unittest.TestCase):
         self.assertIn(b'/docs/getting-started/index.html /docs/getting-started/ 301\n',
                       launch["_redirects"])
 
+    def test_blog_pages_keep_their_own_card_and_demos_stay_unindexed(self):
+        preview, launch = self.package("launch")
+        post = next(name for name in sorted(compact.BLOG) if name != "blog/index.html")
+        slug = post.split("/")[1]
+        self.assertIn(f"{seo.ORIGIN}/blog/social/{slug}-0123abcd.png".encode(), launch[post])
+        self.assertIn(b'<meta property="og:type" content="article">', launch[post])
+        self.assertIsNone(seo.robots_header("/" + post.removesuffix("index.html"), "launch", 200))
+        self.assertIsNotNone(seo.robots_header("/blog/demos/stable-update/", "launch", 200))
+        with self.assertRaisesRegex(ValueError, "Unexpected card"):
+            seo.enable_launch({**preview, post: preview[post].replace(b"/blog/social/", b"/social/")})
+        for change in (lambda d: d.replace(b'name="description"', b'name="other"'),
+                       lambda d: d.replace(b"Old title", b"")):
+            with self.assertRaisesRegex(ValueError, "Missing title or description|Expected one"):
+                seo.page_meta(change(preview[post]))
+
+    def test_folder_rules_need_every_page_approved(self):
+        preview, _ = self.package("launch")
+        page = preview["docs/migrations/index.html"]
+        for extra in ("docs/migrations/new.html", "blog/new/index.html"):
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, "Unreviewed"):
+                seo.enable_launch({**preview, extra: page})
+        self.assertLessEqual(seo.ALPHA_PAGES.keys(), seo.PAGES.keys())
+
+    def test_header_rules_fit_the_host_limit(self):
+        lines = seo.launch_controls()["_headers"].decode().splitlines()
+        self.assertLessEqual(sum(line.startswith("/") for line in lines), 100)
+
     def test_alpha_head_copy_keeps_preview_controls_and_launch_routes(self):
         files = self.release.files
         onboarding = compact.GETTING_STARTED
@@ -113,8 +148,8 @@ class SiteSeoTests(unittest.TestCase):
         seo.verify_policy(launch, "launch")
         self.assertEqual(launch["_headers"], seo.launch_controls()["_headers"])
         self.assertEqual(launch["sitemap.xml"], seo.launch_controls()["sitemap.xml"])
-        self.assertIn(b"Install GraphSpotlight 0.1.0-alpha.1", launch[onboarding])
-        self.assertIn(b"All 23 SDK packages are available at 0.1.0-alpha.1", launch[compact.STATUS])
+        self.assertIn(b"Install GraphSpotlight 0.1.0-alpha.2", launch[onboarding])
+        self.assertIn(b"All 23 SDK packages are available at 0.1.0-alpha.2", launch[compact.STATUS])
         self.assertIn(seo.ROBOTS, files[onboarding])
 
     def test_launch_fails_closed_for_unreviewed_mode_and_tampered_controls(self):
