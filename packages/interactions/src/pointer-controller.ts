@@ -1,5 +1,6 @@
 import type { GraphId, Point } from '@graphspotlight/core'
 import {
+  panBy,
   screenToWorld,
   zoomAt,
   createEdgeAutoPan,
@@ -9,6 +10,8 @@ import {
   type GraphItemRef,
   type LabelHit,
   type InteractionRenderState,
+  type ScreenPoint,
+  type WorldPoint,
   type ViewportState
 } from '@graphspotlight/renderer'
 import type {
@@ -69,6 +72,12 @@ export interface GraphInputPolicy {
   readonly dragGraphUpdate?: 'cancel' | 'defer'
   readonly pan?: boolean
   readonly zoom?: boolean
+  /**
+   * What a plain wheel or two-finger scroll does. `zoom` zooms at the pointer.
+   * `pan` moves the graph. `page` leaves the event to the page. Pinching and
+   * Ctrl or Command with the wheel zoom in every mode. Default 'zoom'.
+   */
+  readonly wheelAction?: 'zoom' | 'pan' | 'page'
   /** Enable wheel and Ctrl+wheel zoom while a non-touch pointer pans or drags. Default false. */
   readonly wheelZoomDuringGesture?: boolean
   /** Exponential sensitivity per CSS pixel for regular wheel events. */
@@ -164,6 +173,17 @@ export type GraphInputDragLifecycleEvent<N = unknown> =
       | { readonly phase: 'cancelled'; readonly reason: string }
     )
 
+export interface GraphNodeDoubleClickEvent<N = unknown> {
+  readonly nodeId: GraphId
+  readonly data: N | undefined
+  /** Set when the pointer was on the node's label. */
+  readonly label?: LabelHit
+  readonly screenPoint: ScreenPoint
+  readonly worldPoint: WorldPoint
+  readonly viewport: ViewportState
+  readonly nativeEvent: MouseEvent
+}
+
 /** Lifecycle of a double-click zoom that requests a viewport change. */
 export interface GraphInputDoubleClickZoomEvent {
   readonly phase: 'started' | 'completed' | 'cancelled'
@@ -195,6 +215,11 @@ export interface GraphInputControllerOptions<N = unknown, E = unknown> {
   readonly onRegionChange?: (event: GraphRegionEvent) => void
   readonly onHoverChange?: (pick: PickResult<N, E> | null) => void
   readonly onViewportChange?: (viewport: ViewportState) => void
+  /**
+   * Reports a double click on a node while the `click` policy is on. Needs the
+   * native event as the last argument of `doubleClick`.
+   */
+  readonly onNodeDoubleClick?: (event: GraphNodeDoubleClickEvent<N>) => void
   /** Reports the start and terminal state without changing onViewportChange timing. */
   readonly onDoubleClickZoomLifecycle?: (
     event: GraphInputDoubleClickZoomEvent
@@ -242,9 +267,15 @@ export interface GraphInputController {
     units?: {
       readonly mode: number
       readonly pageHeight: number
+      readonly deltaX?: number
+      readonly metaKey?: boolean
     }
   ): boolean
-  doubleClick(point: Readonly<Point>, shift?: boolean): boolean
+  doubleClick(
+    point: Readonly<Point>,
+    shift?: boolean,
+    nativeEvent?: MouseEvent
+  ): boolean
   /** Release owned input. A terminal host can no longer read or publish interaction state. */
   dispose(options?: { readonly hostDestroyed?: boolean }): void
 }
@@ -259,6 +290,7 @@ export function createGraphInputController<N, E>(
   let disposed = false,
     start: Readonly<Point> | null = null,
     suppressClick = false,
+    pressMoved = false,
     longPressed = false
   let pressTarget: {
     readonly type: 'node' | 'edge'
@@ -329,6 +361,11 @@ export function createGraphInputController<N, E>(
     const release = releaseGesture
     releaseGesture = undefined
     release?.()
+  }
+  const holdWheelMotion = (): void => {
+    releaseWheel ??= host.acquireMotion?.('wheel')
+    if (wheelIdle !== null) clearTimeout(wheelIdle)
+    wheelIdle = setTimeout(endWheelMotion, 120)
   }
   const endWheelMotion = (): void => {
     if (wheelIdle !== null) clearTimeout(wheelIdle)
@@ -412,6 +449,7 @@ export function createGraphInputController<N, E>(
       dragGraphUpdate: 'cancel' as 'cancel' | 'defer',
       pan: true,
       zoom: true,
+      wheelAction: 'zoom' as 'zoom' | 'pan' | 'page',
       wheelZoomSensitivity: 0.002,
       wheelZoomDuringGesture: false,
       wheelLineHeightPx: 16,
@@ -433,6 +471,7 @@ export function createGraphInputController<N, E>(
       edgeAutoPan: false as false | EdgeAutoPanOptions,
       ...source
     }
+    result.wheelAction = source.wheelAction ?? 'zoom'
     result.wheelZoomDuringGesture = source.wheelZoomDuringGesture ?? false
     result.wheelZoomSensitivity = source.wheelZoomSensitivity ?? 0.002
     result.pinchZoomSensitivity = source.pinchZoomSensitivity ?? 0.002
@@ -458,6 +497,7 @@ export function createGraphInputController<N, E>(
       !Number.isFinite(result.doubleClickZoomDurationMs) ||
       result.doubleClickZoomDurationMs < 0 ||
       !['cancel', 'continue'].includes(result.doubleClickZoomGraphUpdates) ||
+      !['zoom', 'pan', 'page'].includes(result.wheelAction) ||
       typeof result.middleButtonPan !== 'boolean' ||
       typeof result.wheelZoomDuringGesture !== 'boolean'
     )
@@ -1355,6 +1395,7 @@ export function createGraphInputController<N, E>(
       deferredDragIds = []
       start = input.point
       suppressClick = false
+      pressMoved = false
       longPressed = false
       if (middlePan) {
         pressTarget = null
@@ -1837,6 +1878,8 @@ export function createGraphInputController<N, E>(
           start !== null &&
           Math.hypot(start.x - input.point.x, start.y - input.point.y) <=
             p.dragThresholdPx
+        // A middle-button pan is no part of a double click.
+        pressMoved = !click && input.button !== 1
         pan = DEFAULT_PAN_STATE
         start = null
         revision = gestureRevision
@@ -1938,6 +1981,27 @@ export function createGraphInputController<N, E>(
     wheel(point, deltaY, pinchWheel = false, units) {
       if (disposed) return false
       const p = policy()
+      if (p.wheelAction !== 'zoom' && !pinchWheel && !units?.metaKey) {
+        if (p.wheelAction === 'page' || !p.pan || pointers.size > 0)
+          return false
+        const scale =
+          units?.mode === 1
+            ? p.wheelLineHeightPx
+            : units?.mode === 2
+              ? units.pageHeight
+              : 1
+        const next = panBy(host.getViewport(), {
+          x: -(units?.deltaX ?? 0) * scale,
+          y: -deltaY * scale
+        })
+        if (viewportChanged(next)) {
+          holdWheelMotion()
+          host.setViewport(next)
+          if (!disposed) options.onViewportChange?.(host.getViewport())
+        }
+        // Consume the event at a camera limit too, so the page stays put.
+        return true
+      }
       if (!p.zoom) return false
       const held =
         pointers.size === 1 ? pointers.values().next().value : undefined
@@ -1986,9 +2050,7 @@ export function createGraphInputController<N, E>(
                 : p.wheelZoomSensitivity
             }).viewport
       if (viewportChanged(next)) {
-        releaseWheel ??= host.acquireMotion?.('wheel')
-        if (wheelIdle !== null) clearTimeout(wheelIdle)
-        wheelIdle = setTimeout(endWheelMotion, 120)
+        holdWheelMotion()
       }
       const revision = gestureRevision
       zoomViewport(next)
@@ -2008,11 +2070,28 @@ export function createGraphInputController<N, E>(
       if (!disposed) options.onViewportChange?.(applied)
       return true
     },
-    doubleClick(point, shift = false) {
-      if (disposed || pointers.size > 0) return false
+    doubleClick(point, shift = false, nativeEvent) {
+      // Browsers also report a double click when the second press was a drag.
+      if (disposed || pointers.size > 0 || pressMoved) return false
       const p = policy()
-      if (!p.zoom || p.doubleClickZoom === false) return false
+      const onNode =
+        p.click && nativeEvent ? options.onNodeDoubleClick : undefined
+      const zooms = p.zoom && p.doubleClickZoom !== false
+      if (!onNode && !zooms) return false
       const target = pick(point)
+      if (onNode && target?.type === 'node') {
+        onNode({
+          nodeId: target.nodeId,
+          data: target.node.data as N | undefined,
+          ...(target.label === undefined ? {} : { label: target.label }),
+          screenPoint: target.screenPoint,
+          worldPoint: target.worldPoint,
+          viewport: host.getViewport(),
+          nativeEvent: nativeEvent!
+        })
+        return true
+      }
+      if (!p.zoom || p.doubleClickZoom === false) return false
       if (target?.type === 'node' || target?.type === 'edge') return false
       cancelZoom()
       if (disposed || pointers.size > 0) return true

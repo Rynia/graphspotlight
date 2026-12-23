@@ -22,11 +22,11 @@
     "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "name": "@graphspotlight/angular",
   "description": "GraphSpotlight: optional angular package",
   "peerDependencies": {
-    "@angular/core": "^20.3.0"
+    "@angular/core": "^20.3.0 || ^21.0.0 || ^22.0.0"
   },
   "devDependencies": {
     "@angular/core": "20.3.0",
@@ -46,7 +46,11 @@
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
     "angular"
   ]
 }

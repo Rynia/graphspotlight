@@ -39,7 +39,8 @@ Omitting the mode applies automatic suppression to ordinary labels.
 Explicitly positioned labels with a screen offset, path anchor or layout center
 stay eligible at low zoom and may overlap earlier labels. Setting
 `mode: 'automatic'` also applies zoom and collision checks to those labels.
-`minZoom` applies to node labels and `edgeMinZoom` to edge labels.
+`minZoom` applies to node labels and `edgeMinZoom` to edge labels. The default
+`minZoom` is 0.35 when you omit the mode and 0.65 when you set one.
 `placement` also uses these thresholds. `all` ignores both thresholds and
 honors label and owner visibility and `showEdgeLabels`.
 
@@ -135,11 +136,12 @@ placement, exact edge picking, rerouting after movement and refresh after zoom.
 
 Every label is painted with a halo in the label backplate color, or the theme
 background, so edges and outlines do not run through glyphs. The halo defaults
-to `max(3, fontSize / 3)` CSS pixels; set `labels.haloWidth` to widen it or `0`
+to `max(4, fontSize / 2.4)` CSS pixels on node labels and `max(3, fontSize / 3)`
+on edge labels; set `labels.haloWidth` to widen it or `0`
 to turn it off. Canvas, PNG and SVG export use the same width.
 
 In `all` and `automatic` modes a node's default label sits below the node's
-outer stroke edge with a `max(5, fontSize * 0.4)` gap. If your application draws
+outer stroke edge with a `max(6, fontSize * 0.75)` gap. If your application draws
 selection or focus rings outside the node, reserve their room with
 `labels.nodeGap` and draw them in a layer with `order: 'decoration'`, which
 paints after nodes but before labels. `placement` mode keeps using

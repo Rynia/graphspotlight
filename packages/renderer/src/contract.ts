@@ -99,8 +99,12 @@ export interface GraphImageExportOptions {
   readonly scope?: 'viewport' | 'graph' | 'selection'
   readonly nodeIds?: readonly GraphId[]
   readonly edgeIds?: readonly GraphId[]
-  /** World-to-CSS scale for cropped graph/selection export; defaults to live zoom. */
-  readonly scale?: number
+  /**
+   * World-to-CSS scale for cropped graph/selection export; defaults to live
+   * zoom. `'fit'` uses 1, or the largest smaller scale that stays within
+   * `maxDimension` and `maxPixels`, so a large graph exports without an error.
+   */
+  readonly scale?: number | 'fit'
   readonly pixelRatio?: number
   readonly padding?: number
   readonly backgroundColor?: string
@@ -266,7 +270,13 @@ export interface ResolvedTheme {
 }
 
 export type BuiltInNodeShape = 'circle' | 'square' | 'diamond' | 'rounded-rect'
-export type BuiltInEdgeShape = 'line' | 'curve'
+/**
+ * `curve` bends around the straight line between two nodes.
+ * `curve-horizontal` leaves and enters nodes at their left and right sides,
+ * `curve-vertical` at their top and bottom.
+ */
+export type BuiltInEdgeShape =
+  'line' | 'curve' | 'curve-horizontal' | 'curve-vertical'
 
 export interface ResolvedNodeStyle {
   /** Omitted by legacy snapshots: circle. */
@@ -284,7 +294,7 @@ export interface ResolvedEdgeStyle {
   readonly strokeDashOffset?: number
   readonly startMarker?: ResolvedEdgeMarkerStyle
   readonly endMarker?: ResolvedEdgeMarkerStyle
-  /** Resolved alias for curved; legacy snapshots may omit it. */
+  /** `curve` is the resolved alias for curved. Legacy snapshots may omit it. */
   readonly shape?: BuiltInEdgeShape
   readonly stroke: string
   readonly strokeWidth: number

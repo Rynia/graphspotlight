@@ -1,6 +1,21 @@
-# Layouts Package
+# @graphspotlight/layouts
 
-Package name: `@graphspotlight/layouts`
+Arranges GraphSpotlight graphs: force, hierarchical, tree, radial, circular,
+grid and constrained DAG layouts. They run in the browser and in Node.js.
+
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
+
+## Install
+
+```sh
+npm install @graphspotlight/layouts
+```
+
+Using React? Start with
+[`@graphspotlight/react`](https://www.npmjs.com/package/@graphspotlight/react),
+which installs this package. This is a public alpha. APIs can change between releases, so pin the exact version.
+
+## API notes
 
 `createLayoutPipeline` optionally composes positioning, measured repair/packing,
 routing and application label layouts on one temporary candidate. It returns one
@@ -24,11 +39,9 @@ partially apply. Search is deterministic and bounded, not optimal packing or a
 global no-overlap guarantee. Defaults cap input at 2,000 nodes/6,000 edges,
 new/released keys at 256, candidate attempts at 1,024 and relevant pair work at
 100,000, including final verification. Legacy Incremental/NoOverlap defaults are
-unchanged. The LAY-01 controller exposes this path through optional `insertion`
+unchanged. The layout update controller exposes this path through optional `insertion`
 settings and forwards optional `measureNodes.padding` through Engine's existing
-producer. See focused insertion evidence
-for actual shared Vanilla/React workflow checks and their exact source limits;
-Root integration/full CI remains separate.
+producer.
 
 Force layouts and continuous sessions accept optional `accessors` for per-node
 charge, collision radius, centering and relative mass, plus per-edge distance and strength. Captured degree and
@@ -57,9 +70,6 @@ topology validation or an explicit spanning-forest policy. It preserves all
 source edges and reports exact non-tree edge keys. Directed roots, undirected
 rerooting, loops, parallel links, pin translations and limits are described in
 the same structural-layout guide; it returns positions rather than edge routes.
-
-Responsibility: renderer-independent layout interfaces, built-in layout
-implementations, and future async or worker-backed layout execution.
 
 ## Public Contract
 
@@ -165,6 +175,8 @@ link forces. The V0.1 option surface is intentionally small:
 
 - `iterations`: fixed simulation ticks, default `120`
 - `center`: target center, default `{ x: 0, y: 0 }`
+- `spacing`: `'compact'` (default) or `'labels'`, which gives a small graph room
+  for labels unless you set the three distances below yourself
 - `linkDistance`: desired linked-node distance, default `80`
 - `chargeStrength`: many-body strength, default `-120`
 - `centerStrength`: x/y centering strength, default `0.08`
@@ -260,6 +272,11 @@ The browser Worker adapters (`createBrowserWorkerForceLayout`,
 `@graphspotlight/layouts/browser`. Bundlers emit a Worker file for every module that
 contains `new Worker(new URL(...))`, so keeping them off the root entry means a
 CPU-only app ships no Worker files.
+
+`@graphspotlight/layouts/runtime` holds the few exports that the engine and the
+framework bindings need at startup. They import them there, so that bundlers can
+load the force layout and the obstacle router later. Applications use the root
+entry, which exports the same names.
 
 `createBrowserWorkerForceLayout` supplies GraphSpotlight's runnable browser module
 Worker and force-layout entrypoint. It resolves the Worker from

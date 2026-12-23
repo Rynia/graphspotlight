@@ -11,7 +11,7 @@ import {
 } from 'vue'
 
 import { createGraphEngine, type GraphExtension } from '@graphspotlight/engine'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import { createGridLayout, type GraphLayout } from '@graphspotlight/layouts'
 import type {
   GraphRenderer,
   PickResult,
@@ -52,11 +52,124 @@ describe('Graph Vue binding', () => {
     expect(api.engine).toBe(engine)
     expect(mounted.ready).toHaveBeenCalledOnce()
     expect(mounted.renderer.mount).toHaveBeenCalledWith(mounted.host())
-    expect(mounted.host().getAttribute('role')).toBe('img')
+    expect(mounted.host().getAttribute('role')).toBe('group')
     expect(mounted.host().getAttribute('aria-label')).toBe('Vue test graph')
     expect(mounted.host().style.touchAction).toBe('none')
     expect(engine.snapshot().nodes.map((node) => node.id)).toEqual(['a'])
     expect(vuePackageInfo).toEqual({ name: '@graphspotlight/vue', area: 'vue' })
+  })
+
+  it('contains a keyboard list that selects like a click', async () => {
+    const mounted = mountGraph()
+    await flush()
+    const host = mounted.host()
+    const list = host.querySelector<HTMLElement>('[role="listbox"]')!
+    expect(host.tabIndex).toBe(-1)
+    list.focus()
+    list.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
+    expect([...mounted.api().getSelection().selectedNodeIds]).toEqual(['a'])
+    for (const app of apps.splice(0)) app.unmount()
+    expect(host.children).toHaveLength(0)
+  })
+
+  it('is a focusable image without the keyboard list', async () => {
+    const mounted = mountGraph({ itemList: false })
+    await flush()
+    const host = mounted.host()
+    expect(host.getAttribute('role')).toBe('img')
+    expect(host.tabIndex).toBe(0)
+    expect(host.querySelector('[role="listbox"]')).toBeNull()
+  })
+
+  it('arranges nodes without positions unless the layout is null', async () => {
+    const graph = { nodes: [{ id: 'a' }, { id: 'b' }] } as never
+    const automatic = mountGraph({ graph })
+    const manual = mountGraph({ graph, layout: null })
+    await flush()
+    await flush()
+    const positions = (mounted: typeof automatic) =>
+      mounted
+        .api()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position)
+    await vi.waitFor(() => expect(positions(automatic)[0]).not.toBeNull())
+    const [a, b] = positions(automatic)
+    expect(a).not.toEqual(b)
+    expect(positions(manual)).toEqual([null, null])
+  })
+
+  it('brings positions from the app into view when first shown', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(480)
+    try {
+      const graph = {
+        nodes: [
+          { id: 'a', position: { x: 5000, y: 4000 } },
+          { id: 'b', position: { x: 5300, y: 4100 } }
+        ]
+      }
+      const center = async (props: object) => {
+        const mounted = mountGraph({ graph, ...props })
+        await flush()
+        return mounted.api().getEngine()!.getViewport().center
+      }
+      expect((await center({})).x).toBeGreaterThan(4900)
+      expect((await center({ layout: null })).x).toBeGreaterThan(4900)
+      expect((await center({ fitToViewOnLayout: false })).x).toBe(0)
+      const own = { x: -700, y: 20 }
+      expect(await center({ defaultViewport: { center: own } })).toEqual(own)
+      expect(await center({ viewport: { center: own } })).toEqual(own)
+
+      // Late data is framed once, also after a new theme replaced the engine.
+      const mounted = mountGraph({
+        graph: { nodes: [] },
+        graphUpdatePolicy: 'preserve',
+        layout: null
+      })
+      const update = async (props: object) => {
+        mounted.props.value = { ...mounted.props.value, ...props }
+        await flush()
+        mounted.api().getEngine()!.render()
+      }
+      const viewport = () => mounted.api().getEngine()!.getViewport()
+      await flush()
+      await update({ theme: { node: { fill: '#112233' } } })
+      await update({ graph })
+      expect(viewport().center.x).toBeGreaterThan(4900)
+      mounted.api().getEngine()!.setViewport({ center: own })
+      await update({ theme: { node: { fill: '#445566' } } })
+      expect(viewport().center).toEqual(own)
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it('arranges the first data in preserve mode, then keeps those positions', async () => {
+    const nodes = (ids: readonly string[]) => ({
+      nodes: ids.map((id) => ({ id }))
+    })
+    const mounted = mountGraph({
+      graph: nodes([]),
+      graphUpdatePolicy: 'preserve'
+    })
+    const positions = () =>
+      mounted
+        .api()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position)
+    const update = async (ids: readonly string[]) => {
+      mounted.props.value = { ...mounted.props.value, graph: nodes(ids) }
+      await flush()
+      await flush()
+    }
+    await update(['a', 'b', 'c'])
+    const first = positions()
+    expect(first).not.toContain(null)
+    await update(['a', 'b', 'c', 'd'])
+    expect(positions().slice(0, 3)).toEqual(first)
+    expect(positions()[3]).not.toBeNull()
   })
 
   it('loads a new graph prop into the same engine and reruns the layout', async () => {
@@ -78,7 +191,54 @@ describe('Graph Vue binding', () => {
     expect(run).toHaveBeenCalledTimes(2)
   })
 
-  it('recreates the engine for a new theme and destroys the previous one', async () => {
+  it('styles, filters and reports double clicks through props', async () => {
+    const doubleClick = vi.fn()
+    const graph = { nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] } as never
+    const mounted = mountGraph({
+      graph,
+      onNodeDoubleClick: doubleClick,
+      viewFilters: [
+        { id: 'hide', kind: 'node-filter', predicate: ({ id }) => id !== 'c' }
+      ]
+    })
+    await flush()
+    await flush()
+    const engine = mounted.api().getEngine()!
+    expect(engine.viewSnapshot().nodes).toHaveLength(2)
+    mounted.props.value = {
+      ...mounted.props.value,
+      viewFilters: undefined,
+      styleRules: {
+        nodes: [{ id: 'all', appearance: { node: { fill: '#16a34a' } } }]
+      }
+    }
+    await flush()
+    await flush()
+    expect(mounted.api().getEngine()).toBe(engine)
+    expect(
+      engine.viewSnapshot().nodes.map((node) => node.position)
+    ).not.toContain(null)
+    engine.render()
+    expect(
+      vi.mocked(mounted.renderer.render).mock.lastCall![0].nodes[0]!.style.fill
+    ).toBe('#16a34a')
+    expect(mounted.api().centerOnNode('b')).toBe(true)
+    expect(engine.getViewport().center).toEqual(
+      engine.snapshot().nodes[1]!.position
+    )
+    vi.mocked(mounted.renderer.pick).mockImplementation((point) =>
+      nodePick(point)
+    )
+    mounted
+      .host()
+      .dispatchEvent(new MouseEvent('dblclick', { clientX: 5, clientY: 6 }))
+    expect(doubleClick).toHaveBeenCalledOnce()
+    expect(doubleClick).toHaveBeenCalledWith(
+      expect.objectContaining({ nodeId: 'a' })
+    )
+  })
+
+  it('recreates the engine for a new renderer and destroys the previous one', async () => {
     const mounted = mountGraph()
     await flush()
     const first = mounted.api().getEngine()!
@@ -86,7 +246,7 @@ describe('Graph Vue binding', () => {
     first.onLifecycle('engine:destroyed', destroyed)
     mounted.props.value = {
       ...mounted.props.value,
-      theme: { backgroundColor: '#000000' }
+      rendererFactory: () => mockRenderer<TestNodeData>()
     }
     await flush()
     const second = mounted.api().getEngine()!
@@ -96,6 +256,109 @@ describe('Graph Vue binding', () => {
     expect(mounted.api().engine).toBe(second)
   })
 
+  it('keeps the engine, camera and selection for inline layout and theme props', async () => {
+    const graph = {
+      nodes: [{ id: 'a' }, { id: 'b' }]
+    } as never
+    const mounted = mountGraph({ graph, layout: createGridLayout() })
+    await flush()
+    const api = mounted.api()
+    const engine = api.getEngine()!
+    const camera = { center: { x: 30, y: 40 }, zoom: 1.75 }
+    api.setViewport(camera)
+    api.setSelection({ selectedNodeIds: ['a'], selectedEdgeIds: [] })
+    engine.updateNodePosition('a', { x: 7, y: 8 })
+    const moved = engine.snapshot().nodes.map((node) => node.position)
+    mounted.props.value = {
+      ...mounted.props.value,
+      layout: createGridLayout(),
+      theme: { backgroundColor: '#000000' },
+      interactionStyles: {}
+    }
+    await flush()
+    expect(api.getEngine()).toBe(engine)
+    expect(mounted.ready).toHaveBeenCalledOnce()
+    expect(api.getViewport()).toMatchObject(camera)
+    expect(api.getSelection().selectedNodeIds).toEqual(['a'])
+    expect(engine.snapshot().nodes.map((node) => node.position)).toEqual(moved)
+    engine.render()
+    expect(
+      vi.mocked(mounted.renderer.render).mock.lastCall![0].theme.backgroundColor
+    ).toBe('#000000')
+
+    mounted.props.value = {
+      ...mounted.props.value,
+      layout: createGridLayout({ cellWidth: 500 })
+    }
+    await flush()
+    expect(api.getEngine()).toBe(engine)
+    expect(api.getSelection().selectedNodeIds).toEqual(['a'])
+    const [a, b] = engine.snapshot().nodes.map((node) => node.position!)
+    expect(b!.x - a!.x).toBe(500)
+  })
+
+  it('keeps the keyboard focus in the item list when theme, layout or styles change', async () => {
+    const mounted = mountGraph({ layout: createGridLayout() })
+    await flush()
+    const list = mounted.host().querySelector<HTMLElement>('[role="listbox"]')!
+    list.focus()
+    for (const change of [
+      { theme: { backgroundColor: '#123456' } },
+      { layout: createGridLayout({ columns: 1 }) },
+      { interactionStyles: { focus: { node: { strokeWidth: 5 } } } }
+    ]) {
+      mounted.props.value = { ...mounted.props.value, ...change }
+      await flush()
+      expect(document.activeElement).toBe(list)
+      expect(
+        mounted.api().getEngine()!.getInteractionState().focusedNodeId
+      ).toBe('a')
+    }
+  })
+
+  it('shows hover feedback and pans with the wheel through props', async () => {
+    const mounted = mountGraph({
+      graph: {
+        nodes: [
+          { id: 'a', label: 'Alpha', position: { x: 0, y: 0 } },
+          { id: 'b', position: { x: 9, y: 0 } },
+          { id: 'c', position: { x: 20, y: 0 } }
+        ],
+        edges: [{ id: 'ab', source: 'a', target: 'b' }]
+      },
+      highlightNeighbors: true,
+      tooltip: true,
+      interactive: { wheelAction: 'pan' }
+    })
+    await flush()
+    const host = mounted.host()
+    const engine = mounted.api().getEngine()!
+    vi.mocked(mounted.renderer.pick).mockImplementation((point) =>
+      nodePick(point)
+    )
+    host.dispatchEvent(
+      new PointerEvent('pointermove', {
+        clientX: 5,
+        clientY: 6,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true
+      })
+    )
+    expect(host.style.cursor).toBe('pointer')
+    expect(engine.getInteractionState().highlightedNodeIds).toEqual(['a', 'b'])
+    await vi.waitFor(() =>
+      expect(host.querySelector('[role=tooltip]')).not.toBeNull()
+    )
+    const { center, zoom } = engine.getViewport()
+    host.dispatchEvent(
+      new WheelEvent('wheel', { deltaX: 30, deltaY: 10, cancelable: true })
+    )
+    expect(engine.getViewport().zoom).toBe(zoom)
+    expect(engine.getViewport().center.x).toBeCloseTo(center.x + 30 / zoom)
+    expect(host.querySelector('[role=tooltip]')).toBeNull()
+  })
+
   it('releases engine and DOM listeners on unmount', async () => {
     const mounted = mountGraph()
     await flush()
@@ -103,7 +366,10 @@ describe('Graph Vue binding', () => {
     const added = vi.spyOn(host, 'addEventListener')
     const removed = vi.spyOn(host, 'removeEventListener')
     // Recreate once so listener bookkeeping is observed from a clean start.
-    mounted.props.value = { ...mounted.props.value, theme: {} }
+    mounted.props.value = {
+      ...mounted.props.value,
+      rendererFactory: () => mockRenderer<TestNodeData>()
+    }
     await flush()
     const engine = mounted.api().getEngine()!
     const destroyed = vi.fn()
@@ -184,6 +450,28 @@ describe('Graph Vue binding', () => {
     expect(viewportChange).toHaveBeenLastCalledWith(
       expect.objectContaining({ zoom: 1.5 })
     )
+  })
+
+  it('stays quiet when a new graph ends the running layout', async () => {
+    const onError = vi.fn()
+    const mounted = mountGraph({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] },
+      onError
+    })
+    mounted.props.value = {
+      ...mounted.props.value,
+      graph: { nodes: [{ id: 'c' }, { id: 'd' }] }
+    }
+    await vi.waitFor(() =>
+      expect(
+        mounted
+          .api()
+          .getEngine()!
+          .snapshot()
+          .nodes.every(({ id, position }) => id !== 'a' && position)
+      ).toBe(true)
+    )
+    expect(onError).not.toHaveBeenCalled()
   })
 
   it('reports layout failures through the error event', async () => {

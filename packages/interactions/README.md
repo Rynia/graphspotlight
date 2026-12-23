@@ -1,12 +1,26 @@
-# Interactions Package
+# @graphspotlight/interactions
+
+Pan, zoom, drag, selection, keyboard and touch input for GraphSpotlight graphs.
+
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
+
+## Install
+
+```sh
+npm install @graphspotlight/interactions
+```
+
+Using React? Start with
+[`@graphspotlight/react`](https://www.npmjs.com/package/@graphspotlight/react),
+which installs this package. This is a public alpha. APIs can change between releases, so pin the exact version.
+
+## API notes
 
 `attachGraphResultList` is an optional native ordered result presenter with
 keyed focus retention, literal text, unavailable explanations and explicit
 pending/error states. Structural rows and callbacks keep it independent from
 analytics; it never computes or selects. See [graph investigations](../../docs/concepts/graph-investigations.md)
 and the example (`examples/vanilla/investigations/`).
-
-Package name: `@graphspotlight/interactions`
 
 ## Shared pointer and touch controller
 
@@ -45,8 +59,6 @@ adapters can propose selection through an external callback rather than applying
 it immediately. Automated Chromium touch/mouse/keyboard regressions are covered;
 physical-device/browser touch behavior remains a separate unverified gate.
 
-Planned responsibility: pan, zoom, hover, click, drag, selection, keyboard handling, and future editing behaviors.
-
 ## DOM Input Binding
 
 `attachGraphInput(container, engine, renderer)` adds primary-pointer hover,
@@ -56,7 +68,9 @@ It uses a structural host interface and has no engine or React dependency.
 Optional `onClick` and `onDragEnd` callbacks support app-owned status UI.
 
 See [interaction concepts](../../docs/concepts/interactions.md) and the vanilla
-interaction example. Keyboard controls, menus and tooltips remain app-owned.
+interaction example. Keyboard controls and menus remain app-owned. A simple
+tooltip and neighbor highlighting are built in as `tooltip` and
+`highlightNeighbors`.
 
 ## Programmatic Highlight
 
@@ -348,6 +362,24 @@ Supported triggers are `hover`, `focus`, `click`, and `programmatic`. Async
 content remains application-owned: keep pending requests, loading states, and
 DOM or framework rendering outside `@graphspotlight/interactions`.
 
+## Built-in item list
+
+`attachGraphItemList(surface, engine, bindings, texts?)` adds a visually hidden
+list box with the nodes and edges in view, for keyboard and screen reader users.
+The framework components attach it for you. In plain TypeScript, call it after
+mounting and give the surface a name and `role="group"`:
+
+```ts
+const detachList = attachGraphItemList(container, engine, {
+  onSelectionChange: (selection) =>
+    engine.setInteractionState(
+      selectionToInteractionRenderState(selection, engine.getInteractionState())
+    )
+})
+```
+
+See [keys, texts and limits](../../docs/concepts/accessibility-and-input.md#built-in-item-list).
+
 ## Optional keyboard and item focus
 
 `createFocusState`, `moveFocus`, `reconcileFocus`, `clearFocus` and
@@ -383,7 +415,7 @@ The vanilla interaction and React callbacks examples share app-owned wiring in
 selection toggling, fit focused/selected items, and independent focus clearing.
 They remap node-navigation defaults to item-navigation commands. Edge fitting uses
 positioned endpoints. Canvas remains a visual surface; applications own semantic
-companion UI and screen-reader validation.
+the surrounding UI and screen-reader validation.
 
 ## Reusable search and semantic companion
 
@@ -486,6 +518,8 @@ and React's `<Graph interactive={...}>`.
   set `nodeBounds: 'visual'` to use declared custom Canvas visual bounds. Where
   the renderer provides no footprint, the measured body remains authoritative.
   This does not measure arbitrary HTML or text.
+- `wheelAction` defaults to `'zoom'`. `'pan'` moves the graph and `'page'` lets the
+  page scroll. Pinching and Ctrl or Command with the wheel zoom in every mode.
 - `wheelLineHeightPx` defaults to 16. It affects line-mode wheel units only.
   `doubleClickZoomDurationMs` defaults to 0; a positive duration uses the
   engine's camera animation, which honors reduced-motion preference.

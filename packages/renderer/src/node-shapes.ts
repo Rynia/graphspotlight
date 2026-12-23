@@ -13,7 +13,9 @@ export const BUILT_IN_NODE_SHAPES: readonly BuiltInNodeShape[] = Object.freeze([
 ])
 export const BUILT_IN_EDGE_SHAPES: readonly BuiltInEdgeShape[] = Object.freeze([
   'line',
-  'curve'
+  'curve',
+  'curve-horizontal',
+  'curve-vertical'
 ])
 
 /** Validate untyped input before applying it; unknown node shapes resolve to circle. */
@@ -23,6 +25,15 @@ export function isBuiltInNodeShape(value: unknown): value is BuiltInNodeShape {
 /** Validate untyped input before applying it; unknown edge shapes resolve to line. */
 export function isBuiltInEdgeShape(value: unknown): value is BuiltInEdgeShape {
   return BUILT_IN_EDGE_SHAPES.includes(value as BuiltInEdgeShape)
+}
+
+/** A sized node is a rectangle, with round corners when its style asks for them. */
+export function paintedNodeShape(
+  node: Pick<RenderNode, 'boundary' | 'style'>
+): BuiltInNodeShape | undefined {
+  return node.boundary === 'rectangle' && node.style.shape !== 'rounded-rect'
+    ? 'square'
+    : node.style.shape
 }
 
 export function nodeExtent(node: RenderNode): { x: number; y: number } {
@@ -41,8 +52,7 @@ export function nodeContains(node: RenderNode, point: ScreenPoint): boolean {
   if (w <= 0 || h <= 0) return false
   const x = Math.abs(point.x),
     y = Math.abs(point.y)
-  if (node.boundary === 'rectangle') return x <= w && y <= h
-  switch (node.style.shape) {
+  switch (paintedNodeShape(node)) {
     case 'square':
       return x <= w && y <= h
     case 'diamond':
@@ -74,20 +84,21 @@ export function nodeBoundary(
   const length = Math.hypot(dx, dy)
   if (length === 0) return center
   const extent = nodeExtent(node)
+  const shape = paintedNodeShape(node)
   let distance: number
   const ux = dx / length,
     uy = dy / length
-  if (node.boundary === 'rectangle' || node.style.shape === 'square')
+  if (shape === 'square')
     distance = Math.min(
       ux === 0 ? Infinity : extent.x / Math.abs(ux),
       uy === 0 ? Infinity : extent.y / Math.abs(uy)
     )
-  else if (node.style.shape === 'diamond')
+  else if (shape === 'diamond')
     distance =
       extent.x > 0 && extent.y > 0
         ? 1 / (Math.abs(ux) / extent.x + Math.abs(uy) / extent.y)
         : 0
-  else if (node.style.shape !== 'rounded-rect') distance = extent.x
+  else if (shape !== 'rounded-rect') distance = extent.x
   else {
     let low = 0,
       high = Math.hypot(extent.x, extent.y)
@@ -121,15 +132,7 @@ export function traceNodeShape(
     h = extent.y * zoom
   const x = center.x,
     y = center.y
-  if (node.boundary === 'rectangle') {
-    context.moveTo(x - w, y - h)
-    context.lineTo(x + w, y - h)
-    context.lineTo(x + w, y + h)
-    context.lineTo(x - w, y + h)
-    context.closePath()
-    return
-  }
-  switch (node.style.shape) {
+  switch (paintedNodeShape(node)) {
     case 'square':
       context.moveTo(x - w, y - h)
       context.lineTo(x + w, y - h)

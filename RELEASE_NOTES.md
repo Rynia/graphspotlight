@@ -1,9 +1,67 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.1`. All 23 SDK packages are
-available under `@alpha`. Source-checkout manifests use `0.0.0` for
+The current npm alpha is `0.1.0-alpha.1`. All 23 SDK packages share this
+version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
+
+## 0.1.0-alpha.2 (in preparation)
+
+Not on npm yet.
+
+**Breaking and changed defaults**
+
+- The React and Vue components have `role="group"` instead of `role="img"`, and
+  Tab focuses the hidden item list instead of the graph itself. Pass
+  `itemList={false}` to keep the previous behavior.
+- A graph without positions and without a `layout` is arranged once. Pass
+  `layout={null}` to keep placement with your app.
+- Node labels stay visible down to a zoom of 0.35 instead of 0.65. They have a
+  wider halo and sit slightly lower. `labels.minZoom`, `labels.haloWidth` and
+  `labels.nodeGap` restore the earlier values.
+- The components show a pointer over nodes and edges and a grabbing cursor while
+  panning. `cursorFeedback: false` keeps the old cursor.
+- With `graphUpdatePolicy="preserve"`, added nodes are placed 72 instead of 56
+  units from their neighbor.
+- `startInitialLayout` returns a handle with `finished` and `cancel()`.
+  `GraphProps['layout']` includes `null`.
+
+**New**
+
+- **Keyboard and screen readers:** every graph component contains a hidden list
+  of its nodes and edges. `GraphCompanion` shows such a list with a search field
+  in React.
+- **Styling and filters:** the components accept `styleRules`, `viewFilters` and
+  `edgeAnchors`, and report a double click on a node. React and Vue refs gain
+  `centerOnNode` and `exportImage`.
+- **Hover:** `tooltip` shows details for a node or edge, and `highlightNeighbors`
+  emphasizes its surroundings. Both also follow keyboard focus in the item list.
+- **Mouse wheel:** with `wheelAction: 'pan'` in `interactive`, the wheel pans.
+  `'page'` leaves it to the page, and `'zoom'` stays the default.
+- **Edges:** the shapes `curve-horizontal` and `curve-vertical` leave and enter
+  nodes at their sides.
+- **Smaller download:** `SlimGraph` leaves out export, edge flow, style
+  transitions and crossing jumps. Rarely used layout code loads on first use.
+- **Labels in layouts:** `createForceLayout({ spacing: 'labels' })` leaves room
+  for labels. `frameInitialGraph` frames nodes that your app has placed.
+- **Coding assistants:** the main packages contain a `GUIDE.md` with typed
+  recipes.
+- **Angular:** versions 21 and 22 are accepted. The automated checks use
+  version 20.
+- **Camera:** `maxZoom` keeps a small graph from filling the view when fitting.
+
+**Fixed and faster**
+
+- An inline `layout`, `theme` or `interactionStyles` object no longer rebuilds
+  the graph and resets the view in React and Vue.
+- Graphs that use `@graphspotlight/renderer-webgl` respond to pointer and wheel
+  input.
+- Panning, zooming and the first image need less work in large graphs.
+- `graphUpdatePolicy="preserve"` arranges and fits the first data, and added
+  nodes no longer land on top of each other.
+- A graph no longer shifts slightly after mounting in a container with a
+  fractional width.
+- Dragging and then clicking no longer counts as a double click.
 
 ## 0.1.0-alpha.1
 

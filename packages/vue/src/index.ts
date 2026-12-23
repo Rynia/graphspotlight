@@ -1,13 +1,14 @@
 import { corePackageName, type PackageInfo } from '@graphspotlight/core'
 import { enginePackageName } from '@graphspotlight/engine'
 import { interactionsPackageName } from '@graphspotlight/interactions'
-import { layoutsPackageName } from '@graphspotlight/layouts'
+import { layoutsPackageName } from '@graphspotlight/layouts/runtime'
 import { rendererPackageName } from '@graphspotlight/renderer'
 
 export {
   Graph,
   resolveInteractionOptions,
   type GraphCanvasClickEvent,
+  type GraphCenterOptions,
   type GraphEdgeClickEvent,
   type GraphExpose,
   type GraphHoverTarget,
@@ -15,6 +16,7 @@ export {
   type GraphInteractionOptions,
   type GraphLongPressEvent,
   type GraphNodeClickEvent,
+  type GraphNodeDoubleClickEvent,
   type GraphNodeDragEvent,
   type GraphPointerEventBase,
   type GraphRendererFactory,

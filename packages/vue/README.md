@@ -1,6 +1,72 @@
-# Vue Package
+# @graphspotlight/vue
 
-Package name: `@graphspotlight/vue`
+Interactive node-link graphs for Vue 3, drawn on Canvas.
+
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
+
+Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It
+holds the rules, complete starters and copyable recipes for the installed
+version: node colors, edge widths, detail panels, filters, cards, collapsible
+branches, live data, dark mode and PNG export.
+
+## Install
+
+```sh
+npm install @graphspotlight/vue
+```
+
+This is a public alpha. APIs can change between releases, so pin the exact version.
+
+## Draw a graph
+
+```vue
+<script setup lang="ts">
+import { Graph } from '@graphspotlight/vue'
+
+const graph = {
+  nodes: [
+    { id: 'gateway', label: 'Gateway' },
+    { id: 'orders', label: 'Orders' },
+    { id: 'database', label: 'Database' }
+  ],
+  edges: [
+    {
+      id: 'gateway-orders',
+      source: 'gateway',
+      target: 'orders',
+      directed: true
+    },
+    {
+      id: 'orders-database',
+      source: 'orders',
+      target: 'database',
+      directed: true
+    }
+  ]
+}
+</script>
+
+<template>
+  <Graph :graph="graph" style="height: 400px" />
+</template>
+```
+
+Set the height on `Graph` itself. It does not fill the height of its parent, and
+without a height the graph stays blank.
+
+Nodes without positions are arranged automatically. Pass a layout from
+`@graphspotlight/layouts` to choose another arrangement, or `:layout="null"` to
+place the nodes yourself.
+
+## Keyboard and screen reader access
+
+`Graph` contains a visually hidden list of its nodes and edges. Arrow keys move
+the focus on the Canvas, Space and Enter select, and Shift with an arrow key
+moves a node. Translate its texts with `:item-list`, or pass
+`:item-list="false"` if your app has its own keyboard access. See
+[the built-in item list](../../docs/concepts/accessibility-and-input.md#built-in-item-list).
+
+## Selection and events
 
 A thin Vue 3 binding over the GraphSpotlight engine: one `Graph` component plus the
 `useGraphSelector` and `useGraphExtension` composables. It follows the same
@@ -12,8 +78,10 @@ import { Graph } from '@graphspotlight/vue'
 import { createCircularLayout } from '@graphspotlight/layouts'
 
 const layout = createCircularLayout()
-// <Graph :graph="graph" :layout="layout" fit-to-view-on-layout
-//        v-model:selection="selection" @node-click="onNodeClick" />
+const fit = { padding: 24, extent: 'rendered' }
+// <Graph :graph="graph" :layout="layout" :fit-to-view-on-layout="fit"
+//        style="height: 400px" v-model:selection="selection"
+//        @node-click="onNodeClick" />
 ```
 
 See [the Vue binding guide](../../docs/concepts/vue.md) and the runnable

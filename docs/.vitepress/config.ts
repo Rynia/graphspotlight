@@ -89,7 +89,7 @@ export default defineConfig({
         // These pages/files belong to sibling applications, not VitePress.
         // An explicit target preserves file extensions and uses native navigation.
         if (
-          /\/(?:api\/reference|reference|source\/examples|(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+)\//.test(
+          /\/(?:api\/reference|reference|playground|source\/examples|(?:vanilla|react|vue|svelte|angular|performance)\/[^/]+)\//.test(
             href
           ) ||
           /\.jsonl(?:[?#].*)?$/.test(href)
@@ -127,6 +127,8 @@ export default defineConfig({
             link: '/getting-started/vanilla.html'
           },
           { text: 'React quickstart', link: '/getting-started/react.html' },
+          { text: 'Playground', link: '/guides/playground.html' },
+          { text: 'Common tasks', link: '/guides/common-tasks.html' },
           {
             text: 'Map your records in TypeScript',
             link: '/getting-started/vanilla-payments.html'
@@ -135,6 +137,7 @@ export default defineConfig({
             text: 'Map your records in React',
             link: '/getting-started/react-payments.html'
           },
+          { text: 'Move from another library', link: '/migrations/' },
           { text: 'How it works', link: '/concepts/how-it-works.html' },
           { text: 'Examples', link: '/examples/' }
         ]
@@ -147,7 +150,10 @@ export default defineConfig({
           { text: 'Data model', link: '/concepts/graph-data.html' },
           { text: 'Update data', link: '/concepts/data-reconciliation.html' },
           { text: 'Atomic batches', link: '/migrations/atomic-batches.html' },
-          { text: 'Graphology', link: '/migrations/graphology.html' }
+          { text: 'From React Flow', link: '/migrations/react-flow.html' },
+          { text: 'From Cytoscape.js', link: '/migrations/cytoscape.html' },
+          { text: 'From vis-network', link: '/migrations/vis-network.html' },
+          { text: 'From Graphology', link: '/migrations/graphology.html' }
         ]
       },
       {
@@ -368,6 +374,7 @@ export default defineConfig({
           { text: 'GPU rendering and layout', link: '/guides/gpu.html' },
           { text: 'Node.js and SSR', link: '/headless-artifacts.html' },
           { text: 'Extensions', link: '/concepts/extensions.html' },
+          { text: 'Bundle size', link: '/concepts/bundle-size.html' },
           { text: 'SDK boundaries', link: '/concepts/sdk-boundaries.html' }
         ]
       },
@@ -459,7 +466,8 @@ export default defineConfig({
       },
       // Keep a following item so the preview overlay can strip the comma-terminated entry.
       { text: 'Compare', link: '/compare/' },
-      { text: 'Project status', link: '/project-status.html' }
+      { text: 'Project status', link: '/project-status.html' },
+      { text: 'Contributing', link: '/contributing.html' }
     ],
     search: {
       provider: 'local',

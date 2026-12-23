@@ -44,8 +44,8 @@ For an application-owned explorer:
 1. Keep the complete source graph in application state.
 2. Apply business filters with `setViewFilters`. Read source snapshots with
    `useGraphSelector` and use the engine view for visible membership.
-3. Memoize the selected layout so ordinary UI renders do not rebuild the graph
-   runtime.
+3. Memoize a layout that takes callbacks so ordinary UI renders do not run it
+   again.
 4. Use the engine interaction state for selection and logical focus. Apply
    analysis highlights independently.
 5. Use `GraphRef` for fit, viewport controls, explicit layout runs, and reset.
@@ -92,8 +92,7 @@ explicitly fictional and available at its existing entry.
 The checked-in dataset projects GraphSpotlight's own workspace manifests.
 The current snapshot contains 23 packages and 55 directed internal dependencies.
 The dataset identifies its inputs by content hash; links point to the current
-manifest in the private repository. This does not establish production usage,
-public npm availability or a customer case study.
+manifest in the repository.
 
 The graph contains package names, declared versions, descriptions and licenses.
 Edges point **declaring package → dependency** and preserve manifest section and

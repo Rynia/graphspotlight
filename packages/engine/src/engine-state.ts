@@ -28,6 +28,7 @@ import {
   GraphStyleEvaluationError
 } from './style-rules.js'
 import { type GraphViewSnapshot, GraphViewRuntime } from './view.js'
+import { ArrangedNodes } from './arranged-nodes.js'
 import { NodeMeasurementRegistry } from './node-measurements.js'
 import type { AdditionalLabel } from './additional-labels.js'
 import type { GraphAnimationHandle } from './animation.js'
@@ -170,6 +171,10 @@ export class EngineState<NodeData, EdgeData> {
   readonly deferredRenderReasons = new Set<GraphEngineRenderReason>()
 
   mountOwner: EngineMount | null = null
+  /** Identifies the initial layout that currently hides the drawing. */
+  concealment: object | null = null
+
+  readonly arrangedTogether = new ArrangedNodes()
 
   renderSuppressionDepth = 0
 

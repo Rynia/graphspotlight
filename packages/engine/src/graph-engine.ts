@@ -40,6 +40,7 @@ import {
   type ViewportState,
   type InteractionRenderState,
   type InteractionStyleInput,
+  type RenderThemeInput,
   type InteractionStyleMode,
   type ResolvedInteractionStyleSet,
   type DisplayDetailOptions,
@@ -68,6 +69,7 @@ import {
 import {
   defaultRenderScheduler,
   setStyleRules,
+  setTheme,
   refreshStyles,
   updateInteractionStyles,
   updateNodeMeasurements,
@@ -256,7 +258,8 @@ export class GraphEngine<
     )
     this.state.interaction = mergeInteractionRenderState(options.interaction)
     this.startupInteractionStyles = resolveInteractionStyles(
-      options.interactionStyles
+      options.interactionStyles,
+      options.interactionStyleMode
     )
     this.state.interactionStyles = this.startupInteractionStyles
     this.state.raiseActiveItems = options.raiseActiveItems ?? false
@@ -414,6 +417,7 @@ export class GraphEngine<
       if (!compareGraphSourceContents(previous, incoming).changed)
         return { ok: true, version: previous.version }
     }
+    this.state.arrangedTogether.clear()
     return this.store.loadGraph(graph)
   }
 
@@ -542,6 +546,8 @@ export class GraphEngine<
   }
 
   pick(point: ScreenPoint): GraphViewPickResult<NodeData, EdgeData> | null {
+    // Until the first layout is ready, every node sits unseen at the origin.
+    if (this.state.concealment !== null) return null
     return pick(this.state, point)
   }
 
@@ -644,6 +650,21 @@ export class GraphEngine<
   /** Reevaluate pure rules after application-owned captured state changes. */
   refreshStyles(): void {
     return refreshStyles(this.state)
+  }
+
+  /**
+   * Replace the theme without recreating the engine. Omitted fields use the SDK
+   * defaults. Node positions stay, so rerun the layout if node sizes changed.
+   * Returns false for an equivalent theme.
+   */
+  setTheme(theme?: RenderThemeInput): boolean {
+    return setTheme(this.state, theme)
+  }
+
+  /** Replace the layout that `runLayout` uses. This does not start a run. */
+  setLayout(layout?: GraphEngineLayout<NodeData, EdgeData>): void {
+    assertActive(this.state)
+    this.state.layout = layout
   }
 
   /** Read the immutable palette currently resolved for this engine. */
@@ -908,7 +929,7 @@ export class GraphEngine<
 
   applyLayoutResult(
     result: LayoutResult,
-    options: GraphEngineLayoutOptions = {}
+    options: Omit<GraphEngineLayoutOptions, 'measureNodes'> = {}
   ): GraphEngineLayoutApplication {
     return applyLayoutResult(this.state, result, options)
   }

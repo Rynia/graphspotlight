@@ -1,8 +1,61 @@
-# Engine Package
+# @graphspotlight/engine
 
-Package name: `@graphspotlight/engine`
+Connects graph data, layout and renderer without a UI framework. Use it when
+you build a graph in plain TypeScript.
 
-Responsibility: framework-agnostic runtime orchestration for GraphSpotlight.
+[Website](https://graphspotlight.dev/) · [Docs](https://graphspotlight.dev/docs/) · [Examples](https://graphspotlight.dev/gallery/) · [GitHub](https://github.com/kwitosse/graphspotlight)
+
+Writing code with an AI assistant? Point it to `GUIDE.md` in this package. It
+holds the rules, complete starters and copyable recipes for the installed
+version: node colors, edge widths, detail panels, filters, cards, collapsible
+branches, live data, dark mode and PNG export.
+
+## Install
+
+```sh
+npm install @graphspotlight/engine @graphspotlight/renderer \
+  @graphspotlight/interactions @graphspotlight/layouts
+```
+
+Using React? Start with
+[`@graphspotlight/react`](https://www.npmjs.com/package/@graphspotlight/react),
+which installs this package. This is a public alpha. APIs can change between releases, so pin the exact version.
+
+## Draw a graph
+
+```ts
+import { CanvasGraphRenderer } from '@graphspotlight/renderer'
+import { createGraphEngine, startInitialLayout } from '@graphspotlight/engine'
+import { attachGraphInput } from '@graphspotlight/interactions'
+
+const container = document.querySelector<HTMLElement>('#graph')!
+const renderer = new CanvasGraphRenderer()
+const engine = createGraphEngine({
+  renderer,
+  graph: {
+    nodes: [
+      { id: 'gateway', label: 'Gateway' },
+      { id: 'orders', label: 'Orders' }
+    ],
+    edges: [
+      { id: 'calls', source: 'gateway', target: 'orders', directed: true }
+    ]
+  }
+})
+engine.mount(container)
+startInitialLayout(engine)
+const detach = attachGraphInput(container, engine, renderer)
+
+// When the view closes:
+// detach()
+// engine.destroy()
+```
+
+Give the container a width and height. `startInitialLayout` arranges nodes that
+have no positions. If they do, `frameInitialGraph(engine)` brings them into view
+when none would be visible.
+
+## API notes
 
 `startLayout(layout, options)` executes a per-call layout through the same guarded
 run/apply path as configured `runLayout()`, without replacing its default layout.

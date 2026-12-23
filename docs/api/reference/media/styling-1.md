@@ -7,9 +7,7 @@ feedback for hover, focus, selection, highlight, dimming, and drag.
 [Open the live custom styles example](../../vanilla/custom-styles/index.html) or
 [view its deployed source](../../source/examples/vanilla/custom-styles/src/main.ts.html).
 
-For a first change, set `data.kind` to `storage` in the
-[starter data](../getting-started/vanilla.md#_4-color-by-data). The data mapping
-gives storage nodes a teal fill.
+For a first change, [color nodes by a field in your data](./common-tasks.md#color-nodes-by-data).
 
 ## Set the base theme
 
@@ -40,8 +38,9 @@ const engine = createGraphEngine({ graph, renderer, layout, viewport, theme })
 ```
 
 `GRAPHORA_LIGHT_THEME` and `GRAPHORA_DARK_THEME` are immutable presets exported
-by `@graphspotlight/renderer`. There is no runtime theme setter; replace the owning
-engine or React configuration when the theme changes.
+by `@graphspotlight/renderer`. To change the theme later, call `engine.setTheme(theme)`
+or pass another `theme` prop in React or Vue. The camera and the node positions stay
+as they are.
 
 ## Apply ordered rules without changing graph data
 
@@ -76,6 +75,8 @@ interaction overlays. Each rule needs an ID unique within its node/edge array.
 `appearance` may be a constant or pure synchronous callback; null/undefined means
 no contribution. Node rules return `node`/`label`, edge rules `edge`/`label`.
 Nested arrow settings merge per property. Rules see records from the current view.
+
+In React, Vue, Svelte and Angular, pass the same object as the `styleRules` prop.
 
 Use `engine.setStyleRules(nextRules)` to replace the complete configuration,
 `engine.getStyleRules()` to read its frozen snapshot, and `engine.refreshStyles()`
@@ -147,7 +148,11 @@ const graph = {
 ```
 
 Built-in node shapes are `circle`, `square`, `diamond`, and `rounded-rect`.
-Edges support `line` and `curve`. Built-in node styles use `radius` for size.
+Edges support `line`, `curve`, `curve-horizontal` and `curve-vertical`. Use
+`curve-horizontal` for layouts that run from left to right: the edge leaves a
+node on one side and enters the next one on the facing side. `curve-vertical`
+does the same from top to bottom. Set the shape once in `theme.edge.shape` for
+all edges. Built-in node styles use `radius` for size.
 For application-owned drawing and hit regions, use
 [custom Canvas visuals](../concepts/custom-canvas-visuals.md);
 [managed visual assets](../concepts/managed-visual-assets.md) provide image and
@@ -190,6 +195,10 @@ Resolution order is built-in defaults, theme overrides, item overrides, then
 interaction overlays. Within interaction overlays, later active states win in
 this order: dimmed, highlight, hover, focus, selection, drag. Shape and curve
 geometry remain stable while overlays are active.
+
+Your interaction styles are added to the built-in ones, so highlighted edges turn
+green unless you set another stroke. Pass `interactionStyleMode: 'replace'` to
+use only your own styles. Highlighted edges then keep their color.
 
 The current model is a compact set of properties, not a selector or stylesheet
 engine. See `RenderThemeInput`, `InteractionStyleInput`, and the resolved style
