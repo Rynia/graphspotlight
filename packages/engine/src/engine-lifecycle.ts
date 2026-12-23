@@ -18,6 +18,7 @@ import type { GraphEngineResizeObserver } from './engine-options.js'
 import { RenderRecordCache } from './render-record-cache.js'
 
 export interface EngineMount {
+  readonly container: HTMLElement
   observer: GraphEngineResizeObserver | null
   registeringObserver: boolean
   observing: boolean
@@ -34,6 +35,7 @@ export function mount<NodeData, EdgeData>(
     if (runtime.destroyed || runtime.mountOwner !== null) return
   }
   const owner: EngineMount = {
+    container,
     observer: null,
     registeringObserver: false,
     observing: false
@@ -53,7 +55,7 @@ export function mount<NodeData, EdgeData>(
     return
   }
   runtime.mounted = true
-  const size = readContainerSize(container, runtime.viewport)
+  const size = measureContainer(container) ?? runtime.viewport
   if (runtime.mountOwner !== owner) return
   resizeRenderer(runtime, size)
   if (runtime.mountOwner !== owner) return
@@ -223,7 +225,15 @@ function observeContainer<NodeData, EdgeData>(
     !runtime.destroyed
   try {
     owner.observer = runtime.resizeObserverFactory((size) => {
-      if (isCurrent()) resizeToContainer(runtime, container, size, isCurrent)
+      // Mounting measures whole pixels, the observer fractions of them. The
+      // difference is no resize and must not move the camera.
+      const { width, height } = runtime.viewport
+      if (
+        isCurrent() &&
+        (Math.abs(size.width - width) >= 1 ||
+          Math.abs(size.height - height) >= 1)
+      )
+        resizeToContainer(runtime, container, size, isCurrent)
     })
     if (isCurrent()) owner.observer?.observe(container)
   } catch (error) {
@@ -298,10 +308,8 @@ export function createDefaultResizeObserver(
   })
 }
 
-function readContainerSize(
-  container: HTMLElement,
-  fallback: ViewportSize
-): ViewportSize {
+/** The size the host gives the drawing, or null while it has none. */
+export function measureContainer(container: HTMLElement): ViewportSize | null {
   const clientSize = {
     width: container.clientWidth,
     height: container.clientHeight
@@ -320,10 +328,7 @@ function readContainerSize(
     }
   }
 
-  return {
-    width: fallback.width,
-    height: fallback.height
-  }
+  return null
 }
 
 function isUsableViewportSize(size: ViewportSize): boolean {

@@ -95,7 +95,7 @@ test.describe('complete site navigation', () => {
         await expect(page).toHaveURL('/docs/compare/' + slug + '.html')
         await expect(page.locator('h1')).toContainText(name)
         await expect(page.locator('main')).toContainText(
-          'GraphSpotlight 0.1.0-alpha.1 is available from npm under @alpha.'
+          'GraphSpotlight 0.1.0-alpha.1 is available from npm.'
         )
         await page.goBack()
       }
@@ -103,7 +103,7 @@ test.describe('complete site navigation', () => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Get started', exact: true }).click()
     await expect(page.locator('main')).toContainText(
-      'All 23 SDK packages are available as 0.1.0-alpha.1 under @alpha.'
+      'All 23 SDK packages are available on npm as 0.1.0-alpha.1.'
     )
     await page.goto('/')
     await page.getByRole('link', { name: 'Install the npm alpha' }).click()
@@ -333,7 +333,7 @@ test.describe('complete site navigation', () => {
   }
 })
 
-const playgroundPath = '/vanilla/csv-import/index.html'
+const playgroundPath = '/playground/index.html'
 
 async function expectPlaygroundLink(link: Locator): Promise<void> {
   await expect(link).toBeVisible()
@@ -348,16 +348,33 @@ async function expectPlayground(page: Page): Promise<void> {
   await expect(page).toHaveURL(
     new RegExp(`${playgroundPath.replaceAll('.', '\\.')}$`)
   )
-  await expect(page.locator('#status')).toHaveText(
-    'Imported 3 nodes and 2 edges.'
-  )
-  await expect(page.locator('#graph canvas')).toBeVisible()
+  await expect(page.getByText('14 nodes, 15 edges')).toBeVisible()
+  await expect(page.locator('.graph canvas').first()).toBeVisible()
   await expect(
     page
       .getByRole('navigation', { name: 'Example documentation' })
       .getByRole('link', { name: 'Playground', exact: true })
   ).toHaveAttribute('aria-current', 'page')
 }
+
+for (const path of ['/', '/gallery/'])
+  test(`the footer of ${path} leads to contributing and feature ideas`, async ({
+    page
+  }) => {
+    await page.goto(path)
+    const footer = page.getByRole('navigation', { name: 'Project links' })
+    await expect(
+      footer.getByRole('link', { name: 'Suggest a feature' })
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/kwitosse/graphspotlight/discussions/categories/ideas'
+    )
+    await footer.getByRole('link', { name: 'Contribute' }).click()
+    await expect(page).toHaveURL(/\/docs\/contributing\.html$/)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Contributing' })
+    ).toBeVisible()
+  })
 
 for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
   test(`persistent Playground entry from gallery and demo at ${width}px`, async ({
@@ -389,13 +406,10 @@ for (const width of [1280, 1200, 960, 768, 767, 390, 320]) {
     })
     await expect(
       documentation.getByRole('link', { name: 'Read the guide' })
-    ).toHaveAttribute('href', '/docs/guides/csv-import.html')
+    ).toHaveAttribute('href', '/docs/guides/playground.html')
     await expect(
       documentation.getByRole('link', { name: 'View source' })
-    ).toHaveAttribute(
-      'href',
-      '/source/examples/vanilla/csv-import/src/main.ts.html'
-    )
+    ).toHaveAttribute('href', '/source/examples/playground/src/App.tsx.html')
     await documentation
       .getByRole('link', { name: 'Examples', exact: true })
       .click()
@@ -580,7 +594,7 @@ test.describe('primary destinations on a fresh visit', () => {
             '/',
             '/docs/',
             '/gallery/#examples',
-            '/vanilla/csv-import/index.html',
+            '/playground/index.html',
             '/docs/api/reference/index.html',
             '/storybook/'
           ].map((value) => '/preview' + value)

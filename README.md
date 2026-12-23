@@ -65,7 +65,7 @@ Start with the [React guide](docs/getting-started/react.md) or the
 [TypeScript guide](docs/getting-started/vanilla.md). Both use the same
 [three service records](examples/shared/quick-start.ts).
 
-The npm `@alpha` tag resolves to `0.1.0-alpha.1` for all 23 SDK packages.
+All 23 SDK packages are on npm as `0.1.0-alpha.1`.
 [Install the alpha and run a starter](docs/getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
 If you received a private preview, use the
 [matching tarball instructions](docs/getting-started/isolated-consumers.md#install-a-supplied-preview-in-your-app).
@@ -187,9 +187,9 @@ for authoring and local checks.
 
 ### Contributing and CI
 
-Start with a small reproduction or a guide you found unclear. In your pull
-request, describe what changed, how to try it and which checks you ran.
-The [contribution guide](docs/contributing.md) covers the full release checks.
+Missing a feature? [Suggest it or upvote an existing idea](https://github.com/kwitosse/graphspotlight/discussions/categories/ideas).
+To send a change, start with [CONTRIBUTING.md](CONTRIBUTING.md). Run these
+checks before you open a pull request:
 
 ```sh
 pnpm typecheck

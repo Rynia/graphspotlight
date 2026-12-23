@@ -202,9 +202,8 @@ For example, on an edge with a theme marker of `{ shape: 'diamond', size: 23 }`,
 `endMarker: { shape: 'bar' }` produces a bar of size 8. Omit the entire
 `endMarker` field to keep the underlying marker.
 
-Interaction stroke widths use CSS pixels by default. In SDK versions with
-the H23 `CanvasGraphRenderer.worldEdgeStroke` option, configure world units on
-the renderer. That policy also applies to native edge widths supplied by
+Interaction stroke widths use CSS pixels by default. To use world units,
+set the `CanvasGraphRenderer.worldEdgeStroke` option. That policy also applies to native edge widths supplied by
 interaction overlays. Node outline widths use CSS pixels.
 
 ## Reusable light and dark presets
@@ -255,9 +254,7 @@ this slice adds no runtime theme setter.
 
 The custom-styles vanilla example compares both presets and toggles path
 highlighting. Themes remain renderer configuration, with no new package or
-React provider. A future `@graphspotlight/themes` package needs multiple renderer
-consumers, larger collections, palette dependencies or external reuse demand;
-see ADR `0020` in the product workspace.
+React provider.
 
 ## Item overrides
 
@@ -330,7 +327,7 @@ on every render; exact metrics for identical font/text state may be reused witho
 changing the cached world scene. No font listeners are installed automatically.
 Unformatted one-line labels keep existing Canvas top/middle anchors.
 
-The live Canvas metric LRU holds at most 2,048 entries and 262,144 serialized-key
+The live Canvas metric LRU holds at most 16,384 entries and 262,144 serialized-key
 UTF-16 units; individual keys above 4,096 units are measured without caching.
 These are entry/text-unit limits, not a process-memory guarantee. Keys include the
 actual normalized font, direction, spacing and inherited language. Unmount and

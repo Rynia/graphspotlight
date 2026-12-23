@@ -13,6 +13,7 @@
   },
   "files": [
     "dist",
+    "GUIDE.md",
     "LICENSE"
   ],
   "scripts": {
@@ -25,12 +26,16 @@
     "@graphspotlight/renderer": "workspace:*"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: Framework-independent graph orchestration and lifecycle",
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
     "engine"
   ]
 }

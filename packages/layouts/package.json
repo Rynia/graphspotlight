@@ -17,6 +17,10 @@
     "./browser": {
       "types": "./dist/browser.d.ts",
       "import": "./dist/browser.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "import": "./dist/runtime.js"
     }
   },
   "files": [
@@ -36,12 +40,16 @@
     "@types/d3-force": "^3.0.10"
   },
   "license": "MIT",
-  "author": "Graphora contributors",
+  "author": "GraphSpotlight contributors",
   "description": "GraphSpotlight: CPU graph layouts and browser worker adapters",
   "keywords": [
     "graphspotlight",
     "graph",
-    "visualization",
+    "graph-visualization",
+    "network-graph",
+    "node-link-diagram",
+    "canvas",
+    "typescript",
     "layouts"
   ]
 }

@@ -5,6 +5,7 @@ import { snapshotToRawGraph } from '@graphspotlight/core'
 
 import {
   Graph,
+  SlimGraph,
   type GraphProps,
   type GraphRef,
   type GraphNodeClickEvent
@@ -18,7 +19,11 @@ import {
   DEFAULT_RENDER_THEME,
   type GraphRegionProposal
 } from '@graphspotlight/renderer'
-import type { GraphLayout } from '@graphspotlight/layouts'
+import {
+  createGridLayout,
+  DEFAULT_GRID_LAYOUT_CELL_WIDTH,
+  type GraphLayout
+} from '@graphspotlight/layouts'
 
 interface TestNodeData {
   readonly label: string
@@ -69,6 +74,460 @@ describe('Graph React wrapper', () => {
       })
     else expect(mounted.container.focus).not.toHaveBeenCalled()
     await act(async () => mounted.root.unmount())
+  })
+
+  it('arranges nodes without positions when no layout is given', async () => {
+    const graph = {
+      nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+      edges: [{ id: 'a-b', source: 'a', target: 'b' }]
+    } as never
+    const placed = async (props: object) => {
+      const { ready } = await mountGraph({ graph, ...props })
+      const engine = ready().getEngine()!
+      await act(() =>
+        vi.waitFor(() =>
+          expect(engine.getDiagnostics().runtime.activeLayouts).toBe(0)
+        )
+      )
+      return engine
+        .snapshot()
+        .nodes.map(({ position }) => position && `${position.x},${position.y}`)
+    }
+    const automatic = await placed({})
+    expect(new Set(automatic).size).toBe(3)
+    expect(automatic).not.toContain(null)
+    expect(await placed({})).toEqual(automatic)
+    expect(await placed({ layout: null })).toEqual([null, null, null])
+  })
+
+  describe('with positions from the application', () => {
+    const graph = {
+      nodes: [
+        { id: 'a', data: { label: 'A' }, position: { x: 5000, y: 4000 } },
+        { id: 'b', data: { label: 'B' }, position: { x: 5300, y: 4100 } }
+      ]
+    }
+    const nearby = {
+      nodes: [
+        { id: 'c', data: { label: 'C' }, position: { x: 0, y: 0 } },
+        ...graph.nodes
+      ]
+    }
+    const centered = { x: 5150, y: 4050 }
+    const camera = (mounted: MountedGraph) =>
+      mounted.ready().getEngine()!.getViewport()
+    const near = (mounted: MountedGraph) => {
+      const { center } = camera(mounted)
+      return Math.hypot(center.x - centered.x, center.y - centered.y) < 50
+    }
+    const rerender = (mounted: MountedGraph, props: object) =>
+      act(async () =>
+        mounted.root.update(
+          React.createElement(Graph<TestNodeData>, {
+            graph,
+            rendererFactory: mounted.rendererFactory,
+            ...props
+          })
+        )
+      )
+
+    it('brings the graph into view before onReady', async () => {
+      for (const layout of [null, undefined]) {
+        let atReady = 0
+        const mounted = await mountGraph({
+          graph,
+          layout,
+          onReady: (view) => {
+            atReady = view.getEngine()!.getViewport().center.x
+          }
+        })
+        expect(near(mounted)).toBe(true)
+        expect(atReady).toBe(camera(mounted).center.x)
+      }
+    })
+
+    it('does the same in SlimGraph', async () => {
+      let center = { x: 0, y: 0 }
+      await act(async () => {
+        create(
+          React.createElement(SlimGraph<TestNodeData>, {
+            graph,
+            layout: null,
+            rendererFactory: () => mockRenderer<TestNodeData>(),
+            onReady: (view) => {
+              center = view.getEngine()!.getViewport().center
+            }
+          }),
+          { createNodeMock: () => testContainer() }
+        )
+      })
+      expect(center.x).toBeGreaterThan(4900)
+    })
+
+    it('keeps the camera when a node is visible or the app sets one', async () => {
+      const origin = { x: 0, y: 0 }
+      const center = { x: -700, y: 20 }
+      expect(camera(await mountGraph({ graph: nearby })).center).toEqual(origin)
+      expect(
+        camera(await mountGraph({ graph, defaultViewport: { center } })).center
+      ).toEqual(center)
+      expect(
+        camera(await mountGraph({ graph, viewport: { center } })).center
+      ).toEqual(center)
+      expect(
+        camera(
+          await mountGraph({
+            graph,
+            onReady: (view) => view.getEngine()!.setViewport({ center })
+          })
+        ).center
+      ).toEqual(center)
+    })
+
+    it('follows fitToViewOnLayout', async () => {
+      const always = await mountGraph({
+        graph: nearby,
+        layout: null,
+        fitToViewOnLayout: true
+      })
+      expect(camera(always).center).toEqual({ x: 2650, y: 2050 })
+      const never = await mountGraph({ graph, fitToViewOnLayout: false })
+      expect(camera(never).center).toEqual({ x: 0, y: 0 })
+    })
+
+    it('frames late data once and then keeps the camera', async () => {
+      const mounted = await mountGraph({
+        graph: { nodes: [] },
+        layout: null,
+        graphUpdatePolicy: 'preserve'
+      })
+      const settled = async (props: object) => {
+        await rerender(mounted, {
+          layout: null,
+          graphUpdatePolicy: 'preserve',
+          ...props
+        })
+        mounted.ready().getEngine()!.render()
+      }
+      // A new theme replaces the engine before anything was on screen.
+      const theme = { node: { fill: '#112233' } }
+      await settled({ graph: { nodes: [] }, theme })
+      expect(near(mounted)).toBe(false)
+      await settled({ graph, theme })
+      expect(near(mounted)).toBe(true)
+      const center = { x: -700, y: 20 }
+      mounted.ready().getEngine()!.setViewport({ center })
+      await settled({ graph: nearby, theme })
+      await settled({ graph: nearby, theme: { node: { fill: '#445566' } } })
+      expect(camera(mounted).center).toEqual(center)
+    })
+  })
+
+  it('applies style rules, anchors and filters without a new engine', async () => {
+    const graph = {
+      nodes: [
+        { id: 'a', data: { label: 'Alpha' }, position: { x: 0, y: 0 } },
+        { id: 'b', data: { label: 'Beta' }, position: { x: 200, y: 0 } }
+      ],
+      edges: [{ id: 'a-b', source: 'a', target: 'b' }]
+    }
+    const onError = vi.fn()
+    const onReady = vi.fn()
+    const { ready, root, renderer, rendererFactory } = await mountGraph({
+      graph,
+      onError,
+      onReady,
+      styleRules: {
+        nodes: [
+          {
+            id: 'beta',
+            when: (node) => node.data?.label === 'Beta',
+            appearance: { node: { fill: '#dc2626' } }
+          }
+        ]
+      },
+      edgeAnchors: () => ({ source: { x: 10, y: 5 } })
+    })
+    const engine = ready().getEngine()!
+    const frame = () => {
+      engine.render()
+      return vi.mocked(renderer.render).mock.lastCall![0]
+    }
+    expect(frame().nodes[1]!.style.fill).toBe('#dc2626')
+    expect(frame().edges[0]!.sourceAnchor).toEqual({ x: 10, y: 5 })
+
+    const update = (props: Partial<GraphProps<TestNodeData>>) =>
+      act(async () =>
+        root.update(
+          React.createElement(Graph<TestNodeData>, {
+            graph,
+            rendererFactory,
+            onError,
+            onReady,
+            ...props
+          })
+        )
+      )
+    await update({
+      styleRules: {
+        nodes: [{ id: 'all', appearance: { node: { fill: '#16a34a' } } }]
+      },
+      viewFilters: [
+        { id: 'only-a', kind: 'node-filter', predicate: ({ id }) => id === 'a' }
+      ]
+    })
+    expect(frame().nodes.map(({ id }) => id)).toEqual(['a'])
+    expect(frame().nodes[0]!.style.fill).toBe('#16a34a')
+    expect(engine.snapshot().nodes).toHaveLength(2)
+
+    // A failing rule is reported and leaves the accepted rules in place.
+    await update({
+      styleRules: {
+        nodes: [
+          {
+            id: 'broken',
+            appearance: () => {
+              throw new Error('broken rule')
+            }
+          }
+        ]
+      }
+    })
+    expect(onError).toHaveBeenCalledOnce()
+    expect(frame().nodes.map(({ style }) => style.fill)).toEqual([
+      '#16a34a',
+      '#16a34a'
+    ])
+    await update({})
+    expect(frame().nodes[0]!.style.fill).toBe(DEFAULT_RENDER_THEME.node.fill)
+    expect(frame().edges[0]!.sourceAnchor).toBeUndefined()
+    expect(ready().getEngine()).toBe(engine)
+    expect(onReady).toHaveBeenCalledOnce()
+  })
+
+  it('switches graph and filters together without mixing them', async () => {
+    const graphOf = (...ids: string[]) => ({
+      nodes: ids.map((id, x) => ({
+        id,
+        data: { label: id },
+        position: { x, y: 0 }
+      }))
+    })
+    const filterFor = (known: string[], hidden: string) => [
+      {
+        id: 'hide',
+        kind: 'node-filter' as const,
+        predicate: ({ id }: { id: unknown }) => {
+          if (!known.includes(String(id))) throw new Error('wrong graph')
+          return id !== hidden
+        }
+      }
+    ]
+    const onError = vi.fn()
+    const { ready, root, rendererFactory } = await mountGraph({
+      graph: graphOf('a', 'b'),
+      viewFilters: filterFor(['a', 'b'], 'b'),
+      onError
+    })
+    await act(async () =>
+      root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph: graphOf('c', 'd'),
+          viewFilters: filterFor(['c', 'd'], 'c'),
+          rendererFactory,
+          onError
+        })
+      )
+    )
+    expect(onError).not.toHaveBeenCalled()
+    expect(
+      ready()
+        .getEngine()!
+        .viewSnapshot()
+        .nodes.map(({ id }) => id)
+    ).toEqual(['d'])
+  })
+
+  it.each([
+    ['the automatic layout', undefined],
+    ['a supplied layout', createGridLayout()]
+  ])('places nodes a filter reveals with %s', async (_label, layout) => {
+    const graph = { nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] } as never
+    const onError = vi.fn()
+    const { ready, root, rendererFactory } = await mountGraph({
+      graph,
+      layout,
+      onError,
+      viewFilters: [
+        { id: 'hide', kind: 'node-filter', predicate: ({ id }) => id !== 'c' }
+      ]
+    })
+    await act(async () => {})
+    const positions = () =>
+      ready()
+        .getEngine()!
+        .snapshot()
+        .nodes.map(({ position }) => position && `${position.x},${position.y}`)
+    expect(positions()[2]).toBeNull()
+    await act(async () =>
+      root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph,
+          layout,
+          onError,
+          rendererFactory
+        })
+      )
+    )
+    await act(async () => {})
+    expect(positions()).not.toContain(null)
+    expect(new Set(positions()).size).toBe(3)
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('restarts a running layout when a filter changes the view', async () => {
+    const finish: (() => void)[] = []
+    const layout: GraphLayout<TestNodeData> = {
+      name: 'slow',
+      run: (graph) =>
+        new Promise((resolve) => {
+          finish.push(() => resolve(createGridLayout().run(graph) as never))
+        })
+    }
+    const graph = { nodes: [{ id: 'a' }, { id: 'b' }] } as never
+    const onError = vi.fn()
+    const { ready, root, rendererFactory } = await mountGraph({
+      graph,
+      layout,
+      onError
+    })
+    await act(async () =>
+      root.update(
+        React.createElement(Graph<TestNodeData>, {
+          graph,
+          layout,
+          onError,
+          rendererFactory,
+          viewFilters: [
+            {
+              id: 'hide',
+              kind: 'node-filter',
+              predicate: ({ id }) => id !== 'b'
+            }
+          ]
+        })
+      )
+    )
+    expect(finish).toHaveLength(2)
+    await act(async () => finish.forEach((done) => done()))
+    expect(onError).not.toHaveBeenCalled()
+    expect(ready().getEngine()!.snapshot().nodes[0]!.position).not.toBeNull()
+  })
+
+  it('reports a double click on a node', async () => {
+    const onNodeDoubleClick = vi.fn()
+    const { container, renderer, root } = await mountGraph({
+      onNodeDoubleClick
+    })
+    const surface = root.root.findByType('div')
+    const nativeEvent = {} as MouseEvent
+    const click = () =>
+      surface.props.onDoubleClick({
+        ...pointerEvent(container, { x: 30, y: 40 }),
+        target: container,
+        nativeEvent
+      })
+    click()
+    expect(onNodeDoubleClick).not.toHaveBeenCalled()
+    vi.mocked(renderer.pick).mockImplementation((point) => nodePick(point))
+    click()
+    expect(onNodeDoubleClick).toHaveBeenCalledOnce()
+    expect(onNodeDoubleClick).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nodeId: 'a',
+        screenPoint: { x: 30, y: 40 },
+        nativeEvent
+      })
+    )
+  })
+
+  it('centers a visible node and exports an image through the ref', async () => {
+    const onViewportChange = vi.fn()
+    const { ready, renderer } = await mountGraph({
+      onViewportChange,
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: 40, y: 60 } },
+          { id: 7, position: { x: 0, y: 0 } }
+        ]
+      } as never,
+      viewFilters: [
+        { id: 'hide', kind: 'node-filter', predicate: ({ id }) => id !== 7 }
+      ]
+    })
+    expect(ready().centerOnNode('a', { zoom: 2 })).toBe(true)
+    expect(ready().getViewport()).toMatchObject({
+      center: { x: 40, y: 60 },
+      zoom: 2
+    })
+    expect(onViewportChange).toHaveBeenCalledOnce()
+    expect(ready().centerOnNode(7)).toBe(false)
+    expect(ready().centerOnNode('unknown')).toBe(false)
+
+    onViewportChange.mockClear()
+    ready().setViewport({ center: { x: 0, y: 0 } })
+    ready().centerOnNode('a', { durationMs: 200, reducedMotion: true })
+    await act(async () => {})
+    expect(ready().getViewport()!.center).toEqual({ x: 40, y: 60 })
+    expect(onViewportChange).toHaveBeenCalledTimes(2)
+
+    expect(() => ready().exportImage()).toThrow('not supported')
+    const image = { dataUrl: 'data:image/png;base64,' }
+    renderer.exportImage = vi.fn(() => image as never)
+    expect(ready().exportImage({ scope: 'graph' })).toBe(image)
+    expect(renderer.exportImage).toHaveBeenCalledWith({ scope: 'graph' })
+  })
+
+  it('keeps an edge color under highlight with replaced interaction styles', async () => {
+    const { ready, renderer } = await mountGraph({
+      graph: {
+        nodes: [
+          { id: 'a', position: { x: 0, y: 0 } },
+          { id: 'b', position: { x: 200, y: 0 } }
+        ],
+        edges: [{ id: 'a-b', source: 'a', target: 'b' }]
+      } as never,
+      theme: { edge: { stroke: '#d1293d' } },
+      highlight: { highlightedNodeIds: ['a'], highlightedEdgeIds: ['a-b'] },
+      interactionStyleMode: 'replace',
+      interactionStyles: { dimmed: { node: { opacity: 0.3 } } }
+    })
+    ready().getEngine()!.render()
+    const { nodes, edges } = vi.mocked(renderer.render).mock.lastCall![0]
+    expect(edges[0]!.style.stroke).toBe('#d1293d')
+    expect(nodes[1]!.style.opacity).toBe(0.3)
+  })
+
+  it('leaves supplied positions and a layout started in onReady alone', async () => {
+    const { ready } = await mountGraph({
+      graph: {
+        nodes: [{ id: 'a', position: { x: 5, y: 6 } }, { id: 'b' }]
+      } as never
+    })
+    expect(ready().getEngine()!.snapshot().nodes[1]!.position).toBeNull()
+
+    const hosted = await mountGraph({
+      graph: { nodes: [{ id: 'a' }, { id: 'b' }] } as never,
+      onReady: (api) =>
+        void api.getEngine()!.startLayout(createGridLayout(), {
+          fitToView: false
+        })
+    })
+    await act(async () => {})
+    const [a, b] = hosted.ready().getEngine()!.snapshot().nodes
+    expect(Math.abs(a!.position!.x - b!.position!.x)).toBe(
+      DEFAULT_GRID_LAYOUT_CELL_WIDTH
+    )
   })
 
   it('reports a pending layout failure to the current error callback', async () => {
@@ -576,6 +1035,53 @@ describe('Graph React wrapper', () => {
     }
   )
 
+  it('arranges the first data in preserve mode, then keeps those positions', async () => {
+    const run = vi.fn<GraphLayout<TestNodeData>['run']>(({ nodes }) => ({
+      bounds: null,
+      positions: nodes.map(({ id, key }, index) => ({
+        id,
+        key,
+        position: { x: index * 100, y: 0 }
+      }))
+    }))
+    for (const layout of [undefined, { name: 'spy', run }]) {
+      const props = (ids: readonly string[]) => ({
+        graph: { nodes: ids.map((id) => ({ id })) },
+        graphUpdatePolicy: 'preserve' as const,
+        layout
+      })
+      const mounted = await mountGraph(props([]))
+      const positions = () =>
+        mounted
+          .ready()
+          .getEngine()!
+          .snapshot()
+          .nodes.map(({ position }) => position)
+      const update = (ids: readonly string[]) =>
+        act(async () => {
+          mounted.root.update(
+            React.createElement(Graph<TestNodeData>, {
+              rendererFactory: mounted.rendererFactory,
+              ...props(ids)
+            })
+          )
+        })
+      run.mockClear()
+      await update(['a', 'b', 'c'])
+      await vi.waitFor(() => expect(positions()).not.toContain(null))
+      const first = positions()
+      if (layout) {
+        expect(run).toHaveBeenCalledTimes(1)
+        expect(first[2]).toEqual({ x: 200, y: 0 })
+      }
+      await update(['a', 'b', 'c', 'd'])
+      expect(positions().slice(0, 3)).toEqual(first)
+      expect(positions()[3]).not.toBeNull()
+      if (layout) expect(run).toHaveBeenCalledTimes(1)
+      await act(async () => mounted.root.unmount())
+    }
+  })
+
   it('preserves dragged positions, hidden nodes, and viewport across graph updates', async () => {
     const graph = {
       nodes: [
@@ -811,7 +1317,7 @@ describe('Graph React wrapper', () => {
     await update(theme)
     expect(api.getEngine()).toBe(engine)
     await update({ backgroundColor: '#0f172a' })
-    expect(api.getEngine()).not.toBe(engine)
+    expect(api.getEngine()).toBe(engine)
     await act(async () => mounted.root.unmount())
   })
 
@@ -833,8 +1339,7 @@ describe('Graph React wrapper', () => {
           graph,
           graphUpdatePolicy: 'preserve',
           viewport,
-          theme: { backgroundColor: '#f8fafc' },
-          rendererFactory: mounted.rendererFactory
+          rendererFactory: () => mockRenderer<TestNodeData>()
         })
       )
     })
@@ -1072,6 +1577,11 @@ function testContainer(): HTMLDivElement {
   return {
     clientWidth: 640,
     clientHeight: 480,
+    style: {
+      getPropertyValue: () => '',
+      getPropertyPriority: () => '',
+      setProperty: vi.fn()
+    },
     getBoundingClientRect: () => ({
       left: 0,
       top: 0,

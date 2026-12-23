@@ -7,6 +7,12 @@ public engine, renderer and interaction contracts as the
 Use `Graph` when a Vue application wants GraphSpotlight to own the mounted graph view
 while the app owns data, selection state and the surrounding UI.
 
+## Install
+
+```sh
+npm install @graphspotlight/vue @graphspotlight/layouts
+```
+
 ## Minimal usage
 
 The package ships render-function components, so it works with or without
@@ -31,6 +37,7 @@ const graph = shallowRef({
   edges: [{ source: 'a', target: 'b', directed: true }]
 })
 const layout = createCircularLayout()
+const fit = { padding: 24, extent: 'rendered' } as const
 const selection = shallowRef<GraphSelectionState>()
 const view = shallowRef<GraphExpose | null>(null)
 const nodeCount = useGraphSelector(
@@ -44,7 +51,7 @@ const nodeCount = useGraphSelector(
     ref="view"
     :graph="graph"
     :layout="layout"
-    fit-to-view-on-layout
+    :fit-to-view-on-layout="fit"
     v-model:selection="selection"
     style="height: 480px"
     @node-click="(event) => console.log(event.nodeId)"
@@ -53,17 +60,73 @@ const nodeCount = useGraphSelector(
 </template>
 ```
 
+Set the height on `Graph` itself, because it does not fill the height of its
+parent. `extent: 'rendered'` also makes room for the labels and the full size of
+the nodes. The plain `fit-to-view-on-layout` attribute fits only the node
+centers, so outer nodes can be cut off.
+
+Without a `layout`, nodes that have no positions are arranged with a force
+layout. Pass `:layout="null"` to place them yourself.
+
+If your nodes have their own positions, the component brings them into view when
+it is first shown, unless a node is already visible. Set `fitToViewOnLayout` to always fit
+the first view, or to `false` to leave the camera alone. A `viewport` or
+`defaultViewport` wins.
+
+## Load data and add to it
+
+Start with an empty graph, replace it when the data arrives and add to it later:
+
+```vue
+<script setup>
+import { onMounted, shallowRef } from 'vue'
+import { Graph } from '@graphspotlight/vue'
+
+const network = shallowRef({ nodes: [], edges: [] })
+onMounted(async () => {
+  network.value = await loadNetwork()
+})
+async function addNeighbors(id) {
+  const more = await loadNeighbors(id)
+  network.value = {
+    nodes: [...network.value.nodes, ...more.nodes],
+    edges: [...network.value.edges, ...more.edges]
+  }
+}
+</script>
+
+<template>
+  <Graph
+    :graph="network"
+    graph-update-policy="preserve"
+    style="height: 480px"
+    @node-click="(event) => addNeighbors(event.nodeId)"
+  />
+</template>
+```
+
+`loadNetwork` and `loadNeighbors` are your own functions. Known nodes, the
+selection and the camera stay as they are. `v-model:selection` holds
+`selectedNodeIds` and `selectedEdgeIds`. In TypeScript, type the empty graph:
+`shallowRef<RawGraph<Device>>({ nodes: [], edges: [] })` with `RawGraph` from
+`@graphspotlight/core`.
+
+[Common tasks](../guides/common-tasks.md) covers colors, highlights, filters and
+PNG export.
+
 ## Lifecycle
 
 - **Mount:** one engine and one `CanvasGraphRenderer` (or `rendererFactory()`)
   per mounted host `div`. `ready` fires with the exposed handle.
 - **Prop updates:** a new `graph` reference is loaded into the same engine and
-  re-laid out (`graphUpdatePolicy: 'preserve'` keeps positions and viewport
-  instead). `viewport`, `selection` and `highlight` update in place.
-- **Recreation:** `layout`, `theme`, `interactionStyles` and `rendererFactory`
-  have no live engine setter, so a new reference recreates the engine, exactly
-  as in React. Keep these references stable (module scope, `shallowRef`,
-  `computed`) to avoid needless recreation.
+  re-laid out (`graphUpdatePolicy: 'preserve'` arranges and fits only the
+  first data, then keeps positions and viewport and places new nodes next to
+  their neighbors). All other props except `rendererFactory` update in place, so
+  zoom, selection and moved nodes stay. A built-in layout runs again only when
+  its options change. See
+  [change the layout or theme](react.md#change-the-layout-or-theme).
+- **Recreation:** a new `rendererFactory` recreates the engine, exactly as in
+  React. Keep its reference stable.
 - **Resize:** the engine's own `ResizeObserver` follows the host size.
 - **Dispose:** unmounting removes every DOM listener and destroys the engine. If
   application code destroys the engine directly, the component releases its
@@ -73,12 +136,15 @@ const nodeCount = useGraphSelector(
 
 Props mirror the React `GraphProps` without the callback props: `graph`,
 `graphUpdatePolicy`, `layout`, `layoutOptions`, `fitToViewOnLayout`, `theme`,
-`interactionStyles`, `highlight`, `viewport`, `defaultViewport`, `selection`,
-`defaultSelection`, `interactive`, `rendererFactory` and `ariaLabel`.
+`interactionStyles`, `interactionStyleMode`, `styleRules`, `edgeAnchors`,
+`viewFilters`, `highlight`, `viewport`, `defaultViewport`, `selection`,
+`defaultSelection`, `interactive`, `cursorFeedback`, `highlightNeighbors`,
+`tooltip`, `rendererFactory` and `ariaLabel`. A `tooltip` function returns text
+or a DOM element.
 
 Callbacks become Vue events: `ready`, `graph-event`, `viewport-change`,
 `update:selection` (for `v-model:selection`), `selection-change`,
-`region-change`, `hover-change`, `node-click`, `edge-click`, `canvas-click`,
+`region-change`, `hover-change`, `node-click`, `node-double-click`, `edge-click`, `canvas-click`,
 `node-drag-start`, `node-drag`, `node-drag-end`, `drag-group-reject`,
 `long-press` and `error`. Long-press detection only runs while a `long-press`
 listener is attached. Without an `error` listener, synchronous failures throw
@@ -88,7 +154,7 @@ With a `selection` prop the component is controlled: user input emits
 `update:selection` and the view only changes when the owner commits it.
 
 A template ref exposes `engine` (reactive), `getEngine`, `getViewport`,
-`setViewport`, `fitToView`, `runLayout`, `clearPositionMemory`, `render`,
+`setViewport`, `fitToView`, `centerOnNode`, `exportImage`, `runLayout`, `clearPositionMemory`, `render`,
 `getSelection`, `setSelection` and `clearSelection`.
 
 ## Composables

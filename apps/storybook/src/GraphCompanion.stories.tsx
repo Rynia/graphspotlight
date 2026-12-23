@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Chrome, Source } from './Chrome'
 import { mountGraphCompanion } from './recipes/graph-companion'
 import source from './recipes/graph-companion?raw'
+import { ServiceMapWithList } from './recipes/react-graph-companion'
+import reactSource from './recipes/react-graph-companion?raw'
+import { mountSingleChoiceList } from './recipes/single-choice-list'
+import singleChoiceSource from './recipes/single-choice-list?raw'
 
 export default {
   title: 'Interaction and filtering/Search and lists',
@@ -111,4 +115,40 @@ export const DistinguishConnections = {
 export const PageResults = {
   name: 'Page through a long result list',
   render: () => <CompanionStory large />
+}
+
+export const AddListInReact = {
+  name: 'Add an accessible list in React',
+  render: () => (
+    <Chrome>
+      <h1>Add an accessible list in React</h1>
+      <p>
+        Search the services and select one with the keyboard. The list and the
+        graph share one selection.
+      </p>
+      <ServiceMapWithList />
+      <Source source={reactSource} />
+    </Chrome>
+  )
+}
+
+export const ChooseOneItem = {
+  name: 'Choose one item from a list',
+  render: function ChooseOneItemStory() {
+    const container = useRef<HTMLDivElement>(null)
+    const [selected, setSelected] = useState('')
+    useEffect(() => mountSingleChoiceList(container.current!, setSelected), [])
+    return (
+      <Chrome>
+        <h1>Choose one item from a list</h1>
+        <p>
+          Search for a service or its team, then press Enter or Space on a name.
+          The choice replaces the previous one.
+        </p>
+        <div ref={container} />
+        <output aria-label="Selected service">{selected || 'None'}</output>
+        <Source source={singleChoiceSource} />
+      </Chrome>
+    )
+  }
 }

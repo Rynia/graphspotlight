@@ -2,9 +2,66 @@
 
 Install GraphSpotlight in your own app from npm or from supplied preview
 tarballs, including Worker and Next.js setup. Start with the
-[npm alpha starter](#run-the-starter-in-a-new-project) in a fresh project. The `@alpha` tag resolves to `0.1.0-alpha.1` for all 23 packages. Use the
+[npm alpha starter](#run-the-starter-in-a-new-project) in a fresh project. All 23 packages are on npm as `0.1.0-alpha.1`. Use the
 private-preview instructions if you received matching preview tarballs. The
 examples and local checks install outside the GraphSpotlight checkout.
+
+## Try it in the browser
+
+[Open the React starter in StackBlitz](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
+or the [TypeScript starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla).
+Both install the published npm alpha. Edit `src/graph.ts` to show your own nodes
+and edges.
+
+## Run the starter in a new project
+
+Use Node.js 22.13+ and npm. For a new project, create a Vite app first. It
+includes the dev server, TypeScript and an `index.html`. In an existing app, skip
+that command and only install the packages.
+
+The commands install the newest release. `--save-exact` records its version in
+your project.
+
+[Vanilla](#vanilla) · [React](#react)
+
+### Vanilla
+
+```sh
+npm create vite@latest my-graph -- --template vanilla-ts
+cd my-graph
+```
+
+<pre><code>npm install --save-exact @graphspotlight/core @graphspotlight/engine @graphspotlight/interactions @graphspotlight/layouts @graphspotlight/renderer</code></pre>
+
+Copy the four files from the [Vanilla starter guide](./vanilla.md#_2-draw-the-graph),
+then run `npm run dev`.
+
+### React
+
+```sh
+npm create vite@latest my-graph -- --template react-ts
+cd my-graph
+```
+
+<pre><code>npm install --save-exact @graphspotlight/core @graphspotlight/engine @graphspotlight/interactions @graphspotlight/layouts @graphspotlight/renderer @graphspotlight/react</code></pre>
+
+Copy the three files from the [React starter guide](./react.md#_2-draw-the-graph),
+then run `npm run dev`. The Vite template already contains React and its types.
+GraphSpotlight works with React 18.3 and 19, so an existing app keeps its version.
+
+The [React quickstart](./react.md) and the [TypeScript quickstart](./vanilla.md)
+contain every file you need. You can also copy the folder `examples/starters/react` or
+`examples/starters/vanilla` from the
+[public repository](https://github.com/kwitosse/graphspotlight/tree/main/examples/starters)
+and run `npm install` and `npm run dev` in it.
+
+Commit `package.json` and `package-lock.json` together and use `npm ci` for
+reproducible installs. You can also [run the starter from a source checkout](./index.md#build-from-a-source-checkout).
+If you received a private handoff, use its starter files and
+[matching tarballs](#install-a-supplied-preview-in-your-app).
+
+Open the URL Vite prints and click a service. To use your own data, edit
+`src/graph.ts`. `npm run build` type-checks the starter and builds it.
 
 ## Install a supplied preview in your app
 
@@ -79,78 +136,7 @@ available at the same relative paths in each checkout. Use `npm ci` for the
 clean install and run the application's typecheck and production build there.
 The installed React package README links to the candidate's source revision.
 
-## Run the starter in a new project
-
-Use Node.js 22.13+ and npm. In an existing app, use the command for your
-framework. For a new project, initialize npm and install Vite and TypeScript
-in an empty folder outside the GraphSpotlight checkout:
-
-```sh
-npm init -y
-npm install --save-dev --save-exact vite@5.4.21 typescript@5.9.3
-```
-
-The `@alpha` tag selects the prerelease. `--save-exact` records the resolved
-version in your project.
-
-[Vanilla](#vanilla) · [React](#react)
-
-### Vanilla
-
-<pre><code>npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha</code></pre>
-
-Use the [Vanilla starter guide](./vanilla.md) for the source files and first graph.
-
-### React
-
-<pre><code>npm install --save-exact @graphspotlight/core@alpha @graphspotlight/engine@alpha @graphspotlight/interactions@alpha @graphspotlight/layouts@alpha @graphspotlight/renderer@alpha @graphspotlight/react@alpha react@18.3.1 react-dom@18.3.1</code></pre>
-
-Use the [React starter guide](./react.md) for the source files and first graph.
-The React starter uses React and React DOM 18.3.1. For a fresh project, the
-command above adds those dependencies. In an existing React project, retain
-your compatible React dependencies. To type-check the starter in a fresh
-project, install its React declarations:
-
-```sh
-npm install --save-dev --save-exact @types/react@18.3.31 @types/react-dom@18.3.7
-```
-
-To run the standalone example with the installed packages, copy either
-`examples/vanilla/quick-start` or `examples/react/quick-start` from the SDK
-source checkout. Keep its `index.html` and `src/` files and copy
-`examples/shared/quick-start.ts`. Preserve those paths inside your project
-and use your project's TypeScript configuration.
-
-```sh
-npx vite examples/vanilla/quick-start
-# For React:
-npx vite examples/react/quick-start
-```
-
-Commit `package.json` and `package-lock.json` together and use `npm ci` for
-reproducible installs. You can also [run the starter from a source checkout](./index.md#build-from-a-source-checkout).
-If you received a private handoff, use its starter files and
-[matching tarballs](#install-a-supplied-preview-in-your-app).
-
-Open the URL Vite prints. Click the Gateway → Orders edge and add Payments.
-The existing relationship stays selected. To use your own data, edit
-`examples/shared/quick-start.ts`. Keep the same public package imports in an
-existing app.
-
-To type-check and build from the new project's root:
-
-```sh
-npx tsc --noEmit --strict --module ESNext --moduleResolution Bundler \
-  --target ES2022 examples/vanilla/quick-start/src/main.ts
-npx vite build examples/vanilla/quick-start
-
-# In the React project
-npx tsc --noEmit --strict --module ESNext --moduleResolution Bundler \
-  --target ES2022 --jsx react-jsx examples/react/quick-start/src/main.tsx
-npx vite build examples/react/quick-start
-```
-
-### Create the tarballs from an authorized checkout
+## Create the tarballs from an authorized checkout
 
 Build once at the same revision as the docs, then use pnpm to replace
 `workspace:` dependency ranges with the package versions as it packs:

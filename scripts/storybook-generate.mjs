@@ -467,6 +467,197 @@ targets.push({
     test: 'storybook:consumer:check#headless-formats'
   })
 })
+const automaticPlacement = claim({
+  id: 'automatic-placement--nodes-without-positions',
+  kind: 'recipe',
+  task: 'start',
+  title: 'Arrange nodes without positions',
+  description:
+    'Let the component place nodes that have no positions, or choose a layout.',
+  search:
+    'automatic layout initial placement missing position overlap stacked single node measureNodes startInitialLayout null',
+  test: 'automatic-placement.spec.ts'
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/automatic-placement.tsx',
+  verifyTypeEvidence: true,
+  story: automaticPlacement
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/initial-layout.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'automatic-placement--start-initial-layout',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Arrange nodes in plain TypeScript',
+    description: 'Place nodes that have no positions without a UI framework.',
+    search: 'startInitialLayout vanilla engine automatic force layout stacked',
+    test: 'automatic-placement.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/own-positions.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'automatic-placement--own-positions',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Show nodes with saved positions',
+    description:
+      'Bring a graph with its own positions into view when it is first shown.',
+    search:
+      'saved own positions layout null fitToViewOnLayout frameInitialGraph blank empty off screen first view camera',
+    test: 'automatic-placement.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/first-view.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'automatic-placement--frame-initial-graph',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Show saved positions in plain TypeScript',
+    description: 'Bring saved positions into view without a UI framework.',
+    search:
+      'frameInitialGraph vanilla engine saved positions first view camera pending late data',
+    test: 'automatic-placement.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/force-spacing.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'automatic-placement--force-spacing',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Leave room for labels in a force layout',
+    description: 'Keep the nodes of a small graph far enough apart to read.',
+    search:
+      'createForceLayout spacing labels compact ForceLayoutSpacing small graph overlap distance',
+    test: 'automatic-placement.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/react-graph-companion.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-companion--add-list-in-react',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Add an accessible list in React',
+    description:
+      'Give keyboard and screen reader users a searchable list next to the graph.',
+    search:
+      'GraphCompanion React accessibility keyboard screen reader list search selection',
+    test: 'automatic-placement.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/slim-graph.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'slim-graph--use-slim-graph',
+    kind: 'recipe',
+    task: 'start',
+    title: 'Ship a smaller graph',
+    description:
+      'Draw a graph without the code for export, animation and crossing jumps.',
+    search:
+      'SlimGraph SlimCanvasGraphRenderer bundle size smaller download tree shaking performance',
+    test: 'slim-graph.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/react-graph-props.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'react-graph-props--style-and-filter',
+    kind: 'recipe',
+    task: 'visuals',
+    title: 'Style and filter a graph in React',
+    description:
+      'Color nodes by data, hide some of them and react to a double click.',
+    search:
+      'React styleRules viewFilters onNodeDoubleClick double click curve-horizontal curved edges bezier s-curve filter hide nodes',
+    test: 'react-graph-props.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/react-item-list.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-item-list--use-the-keyboard',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Use a graph with the keyboard',
+    description:
+      'Reach, select and move graph items with the keyboard, and translate the hidden list.',
+    search:
+      'itemList accessibility keyboard screen reader arrow keys hidden list translate default',
+    test: 'graph-item-list.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/item-list.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-item-list--attach-in-type-script',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Add keyboard access in plain TypeScript',
+    description:
+      'Attach the hidden list of nodes and edges without a UI framework.',
+    search:
+      'attachGraphItemList vanilla accessibility keyboard screen reader list',
+    test: 'graph-item-list.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/hover-and-wheel.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'hover-and-wheel--hover-and-wheel',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Tooltip, neighbors and mouse wheel in React',
+    description:
+      'Show a tooltip, highlight neighbors on hover and choose what the wheel does.',
+    search:
+      'React tooltip highlightNeighbors cursorFeedback wheelAction page scroll trackpad pan hover inline layout theme',
+    test: 'hover-and-wheel.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/layout-changes.tsx',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'hover-and-wheel--when-layouts-run-again',
+    kind: 'recipe',
+    task: 'layout',
+    title: 'When a layout runs again',
+    description: 'See which layout changes rearrange a graph in React or Vue.',
+    search:
+      'layout inline options configurationKey isSameLayoutConfiguration rerun rerender useMemo custom layout',
+    test: 'hover-and-wheel.spec.ts'
+  })
+})
+targets.push({
+  relative: 'apps/storybook/src/recipes/hover-adapter.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'hover-and-wheel--hover-adapter',
+    kind: 'recipe',
+    task: 'integration',
+    title: 'Hover feedback with your own event handling',
+    description:
+      'Reuse the tooltip, cursor and neighbor highlight in your own framework binding.',
+    search:
+      'custom binding createGraphHoverEffects handleGraphWheel setTheme setLayout isSameLayoutConfiguration tooltip hook vanilla',
+    test: 'hover-and-wheel.spec.ts'
+  })
+})
 const forceFallback = claim({
   id: 'force-fallback--gpu-node-budget',
   kind: 'recipe',
@@ -1147,6 +1338,21 @@ for (const [id, title, description] of [
     })
   })
 }
+targets.push({
+  relative: 'apps/storybook/src/recipes/single-choice-list.ts',
+  verifyTypeEvidence: true,
+  story: claim({
+    id: 'graph-companion--choose-one-item',
+    kind: 'recipe',
+    task: 'explore',
+    title: 'Choose one item from a list',
+    description:
+      'Search by name or team and select one node with the keyboard.',
+    search:
+      'graph companion compact radio single selection keyboard Enter search data',
+    test: 'graph-companion.spec.ts#choose-one-item'
+  })
+})
 targets.push({
   relative: 'apps/storybook/src/recipes/binding-lifecycle.tsx',
   verifyTypeEvidence: true,

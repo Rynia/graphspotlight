@@ -17,8 +17,8 @@ pnpm exec vite examples/vanilla/basic \
 
 Use `examples/react/vite.config.ts` for a React example. For an app outside
 the checkout, follow the [npm alpha instructions](getting-started/isolated-consumers.md#run-the-starter-in-a-new-project).
-On E404, use `npm view @graphspotlight/core@alpha version` to check whether your
-configured registry resolves the tag. For a private tarball install, check that
+On E404, use `npm view @graphspotlight/core version` to check whether your
+configured registry has the package. For a private tarball install, check that
 all required tarballs come from the same revision and were installed together.
 
 ## The Canvas is blank or has the wrong size
@@ -42,13 +42,53 @@ the host is sized, or defer the fit until then. For 36 pixels of padding on
 each side, both dimensions must exceed 72 CSS pixels. A resize updates the
 viewport dimensions. Run an explicit fit if you previously deferred it.
 
+A graph with its own positions can lie outside the first view. The React, Vue,
+Svelte and Angular components bring it into view, unless you set a camera or
+turn fitting off. When you create the engine yourself, call this after mounting:
+
+```ts
+import { frameInitialGraph } from '@graphspotlight/engine'
+
+engine.mount(container)
+frameInitialGraph(engine)
+```
+
 Also check that the graph has nodes, the container exists, and a renderer was
-given to `createGraphEngine()`. Nodes without positions start at the origin
-until a layout result is applied. Run the configured layout and fit it:
+given to `createGraphEngine()`.
+
+## Only one node is visible
+
+Nodes without positions start at the origin, so they cover each other. The
+React, Vue, Svelte and Angular components arrange such a graph automatically
+unless you pass a layout, `null` or at least one position. When you create
+the engine yourself, start a layout after mounting:
+
+```ts
+import { startInitialLayout } from '@graphspotlight/engine'
+
+engine.mount(container)
+startInitialLayout(engine)
+```
+
+With a layout configured on the engine, run and fit it instead:
 
 ```ts
 await engine.runLayout({ fitToView: { padding: 48 } })
 ```
+
+## Nodes overlap after a layout
+
+Layouts use fixed spacing unless you ask the engine to measure the nodes. For
+cards and other large nodes, reserve their size plus some padding:
+
+```ts
+await engine.runLayout({ measureNodes: { padding: 12 } })
+```
+
+In React and Vue, pass the same object as `layoutOptions`. The hierarchical
+layout uses these measurements. The force layout ignores them. For a small graph
+with labels, use `createForceLayout({ spacing: 'labels' })`. For larger nodes,
+set its `collisionRadius` and `linkDistance`.
 
 ## A layout run is rejected
 
@@ -63,11 +103,12 @@ layout is no longer used.
 
 ## React reloads or relayouts unexpectedly
 
-Do not create `graph`, `layout`, `theme`, `interactionStyles`, or
-`rendererFactory` objects inline when they are logically unchanged. Define
-static values outside the component or memoize state-derived values. A changed
-graph reference is a data update; a changed layout, theme, interaction-style,
-or renderer-factory reference rebuilds the runtime.
+Do not create `graph`, `rendererFactory`, your own layouts or layouts with
+callbacks inline. Define static values outside the component or memoize
+state-derived values. A new `graph` object is a data update, and a new
+`rendererFactory` rebuilds the runtime. Built-in layouts without callbacks run
+again only when their options change. A new `theme` or `interactionStyles` object
+only restyles the graph.
 
 For filters and incremental data changes, consider
 `graphUpdatePolicy="preserve"`. The default is `relayout`.
@@ -84,9 +125,10 @@ Check the `interactive` prop if some behaviors were disabled.
 
 ## Labels disappear while zooming
 
-`CanvasGraphRenderer` draws every visible label by default. If it was created
-with `labels: { mode: 'automatic' }`, zoom thresholds and collision suppression
-can hide ordinary labels. Selected, focused, hovered, highlighted, and dragged
+`CanvasGraphRenderer` hides ordinary labels that would overlap, node labels
+below a zoom of 0.35 and edge labels below a zoom of 1. Set `labels.minZoom`
+and `labels.edgeMinZoom` to change the thresholds, or `labels: { mode: 'all' }`
+to draw every visible label. Selected, focused, hovered, highlighted and dragged
 items receive priority. `label.visible: false` always hides a label.
 
 ## Image export fails
@@ -104,9 +146,11 @@ inspect the returned `type`.
 
 ## A screen reader cannot reach graph items
 
-The Canvas surface does not create semantic DOM for every node and edge.
-Provide a companion list, details panel, status output, and explicit commands
-for important workflows. Current browser checks do not constitute screen-reader
+The React, Vue, Svelte and Angular components include a hidden list of nodes
+and edges. It is missing when `itemList` is `false` or the React component has
+`role="img"`. In plain TypeScript, call `attachGraphItemList`. Up to 100 items are
+in the page at once, so add a companion list with search for large graphs. Details
+and commands stay in your app. Current browser checks do not constitute screen-reader
 or physical-touch certification. See
 [accessibility and input](./concepts/accessibility-and-input.html).
 

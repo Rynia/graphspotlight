@@ -7,6 +7,7 @@ import {
 
 import {
   CanvasGraphRenderer,
+  SlimCanvasGraphRenderer,
   DEFAULT_INTERACTION_RENDER_STATE,
   DEFAULT_RENDER_THEME,
   createViewport,
@@ -209,6 +210,32 @@ class FakeContainer {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+})
+
+describe('SlimCanvasGraphRenderer', () => {
+  it('draws and picks like the full renderer and reports missing export', () => {
+    const [full, slim] = [CanvasGraphRenderer, SlimCanvasGraphRenderer].map(
+      (Renderer) => {
+        const context = new FakeCanvasContext()
+        const renderer = new Renderer({ pixelRatio: () => 1 })
+        renderer.mount(
+          new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+        )
+        renderer.resize({ width: 200, height: 100 })
+        renderer.render(createSnapshot())
+        return {
+          renderer,
+          commands: context.commands,
+          pick: renderer.pick({ x: 100, y: 50 })
+        }
+      }
+    )
+    expect(full!.commands.length).toBeGreaterThan(0)
+    expect(slim!.commands).toEqual(full!.commands)
+    expect(slim!.pick).toEqual(full!.pick)
+    expect(slim!.renderer).not.toBeInstanceOf(CanvasGraphRenderer)
+    expect(() => exportGraphImage(slim!.renderer)).toThrow()
+  })
 })
 
 describe('CanvasGraphRenderer', () => {
@@ -1072,6 +1099,40 @@ describe('CanvasGraphRenderer', () => {
     )
   })
 
+  it('shrinks a graph to the size limits with scale fit', () => {
+    const renderer = new CanvasGraphRenderer({ pixelRatio: () => 1 })
+    renderer.mount(
+      new FakeContainer(
+        new FakeCanvas(new FakeCanvasContext())
+      ) as unknown as HTMLElement
+    )
+    const snapshot = createSnapshot()
+    renderer.render({
+      ...snapshot,
+      nodes: [0, 9000].map((x) => ({
+        ...snapshot.nodes[0]!,
+        id: `at-${x}`,
+        key: `at-${x}`,
+        position: { x, y: 0 }
+      }))
+    })
+    const options = { scope: 'graph', pixelRatio: 2 } as const
+    expect(() => renderer.exportImage({ ...options, scale: 1 })).toThrow(
+      'allocation limits'
+    )
+    const image = renderer.exportImage({ ...options, scale: 'fit' })
+    expect(image.width).toBeLessThanOrEqual(4096)
+    expect(image.width).toBeGreaterThan(3500)
+
+    renderer.render(snapshot)
+    expect(renderer.exportImage({ ...options, scale: 'fit' }).width).toBe(
+      renderer.exportImage({ ...options, scale: 1 }).width
+    )
+    expect(() => renderer.exportImage({ scale: 'fit' })).toThrow(
+      'requires graph or selection scope'
+    )
+  })
+
   it('fills the entire bitmap before applying a fractional export scale', () => {
     const renderer = new CanvasGraphRenderer({ pixelRatio: () => 2 })
     const container = new FakeContainer(new FakeCanvas(new FakeCanvasContext()))
@@ -1334,7 +1395,7 @@ describe('CanvasGraphRenderer', () => {
         { type: 'moveTo', x: 150, y: 100 },
         { type: 'lineTo', x: 170, y: 100 },
         { type: 'arc', x: 150, y: 100, radius: 20 },
-        { type: 'fillText', text: 'Alpha', x: 150, y: 125.5 },
+        { type: 'fillText', text: 'Alpha', x: 150, y: 129.5 },
         { type: 'fillText', text: 'connects', x: 160, y: 100 }
       ])
     )
@@ -2069,7 +2130,7 @@ describe('CanvasGraphRenderer', () => {
     renderer.render(snapshot)
     expect(
       context.commands.filter((command) => command.type === 'fillText')
-    ).toEqual([{ type: 'fillText', text: 'AAAA', x: 150, y: 125.5 }])
+    ).toEqual([{ type: 'fillText', text: 'AAAA', x: 150, y: 129.5 }])
   })
 })
 
@@ -2434,6 +2495,48 @@ it('measures and draws placement-mode labels at reported centers and releases th
   )
   renderer.unmount()
   expect(renderer.getLabelPlacements()).toBeNull()
+})
+
+it('places labels once more when a slow frame ran out of time', () => {
+  vi.useFakeTimers()
+  let now = 0
+  let step = 20
+  const clock = vi
+    .spyOn(performance, 'now')
+    .mockImplementation(() => (now += step))
+  try {
+    const context = new FakeCanvasContext()
+    const renderer = new CanvasGraphRenderer({ labels: { mode: 'placement' } })
+    renderer.mount(
+      new FakeContainer(new FakeCanvas(context)) as unknown as HTMLElement
+    )
+    const base = createSnapshot()
+    const render = vi.fn(() => renderer.render(snapshot))
+    const snapshot = { ...base, edges: [], labels: [base.labels[0]!] }
+    renderer.setInvalidationHandler(render)
+
+    renderer.render(snapshot)
+    expect(renderer.getLabelPlacements()!.exhausted).toBe('time')
+    // Too slow for the 12 ms of a frame, fast enough for the second attempt.
+    step = 5
+    vi.advanceTimersByTime(1000)
+    expect(render).toHaveBeenCalledOnce()
+    expect(renderer.getLabelPlacements()!.placements[0]!.status).toBe('placed')
+
+    // A graph that never fits the time does not repaint forever.
+    step = 1000
+    renderer.render(snapshot)
+    vi.advanceTimersByTime(5000)
+    expect(render).toHaveBeenCalledTimes(2)
+
+    renderer.render(snapshot)
+    renderer.destroy()
+    vi.advanceTimersByTime(1000)
+    expect(render).toHaveBeenCalledTimes(2)
+  } finally {
+    clock.mockRestore()
+    vi.useRealTimers()
+  }
 })
 
 it('clears placement reports and restores Canvas state when text measurement fails', () => {

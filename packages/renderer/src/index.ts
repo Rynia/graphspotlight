@@ -79,11 +79,13 @@ export type {
   GraphSvgPathCommand
 } from './svg-primitives.js'
 export {
-  CanvasGraphRenderer,
+  SlimCanvasGraphRenderer,
   resolveVisibleLabelIds
 } from './canvas-renderer.js'
+export { CanvasGraphRenderer } from './full-canvas-renderer.js'
 export {
   resolveEdgeGeometries,
+  zoomDependentEdges,
   distanceToEdgePath,
   traceEdgePath,
   type EdgePathGeometry
@@ -100,8 +102,9 @@ export {
 
 export type {
   AutomaticLabelOptions,
-  CanvasGraphRendererOptions
+  SlimCanvasGraphRendererOptions
 } from './canvas-renderer.js'
+export type { CanvasGraphRendererOptions } from './full-canvas-renderer.js'
 
 export type {
   BuiltInNodeShape,
