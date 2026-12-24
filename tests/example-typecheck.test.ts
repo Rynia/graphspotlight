@@ -119,8 +119,8 @@ it('preserves every original project and admits the additional example projects'
       'utf8'
     )
   ) as string[]
-  expect(projects).toHaveLength(62)
-  expect(new Set(projects).size).toBe(62)
+  expect(projects).toHaveLength(67)
+  expect(new Set(projects).size).toBe(67)
   expect(projects[0]).toBe('examples/react/explorer/tsconfig.json')
   const baseline = JSON.parse(
     await readFile(
@@ -150,6 +150,7 @@ it('preserves every original project and admits the additional example projects'
     'examples/vanilla/quick-start/tsconfig.json',
     'examples/react/quick-start/tsconfig.json',
     'examples/react/service-map/tsconfig.json',
+    'examples/react/npm-explorer/tsconfig.json',
     'examples/vanilla/network-topology/tsconfig.json',
     'examples/vanilla/waterpipe/tsconfig.json',
     'examples/vanilla/what-if/tsconfig.json',
@@ -161,6 +162,9 @@ it('preserves every original project and admits the additional example projects'
     'examples/vue/basic/tsconfig.json',
     'examples/svelte/basic/tsconfig.json',
     'examples/angular/basic/tsconfig.json',
+    'examples/vue/building-blocks/tsconfig.json',
+    'examples/svelte/building-blocks/tsconfig.json',
+    'examples/angular/building-blocks/tsconfig.json',
     'examples/performance/renderer-comparison/tsconfig.json',
     'examples/performance/layout-comparison/tsconfig.json',
     'examples/performance/neighborhood-view/tsconfig.json',
@@ -168,7 +172,8 @@ it('preserves every original project and admits the additional example projects'
     'examples/vanilla/hop-rings/tsconfig.json',
     'examples/vanilla/subtree-packing/tsconfig.json',
     'examples/vanilla/centrality-comparison/tsconfig.json',
-    'examples/performance/live-updates/tsconfig.json'
+    'examples/performance/live-updates/tsconfig.json',
+    'blog/demos/tsconfig.json'
   ])
   for (const config of projects) {
     const parsed = ts.getParsedCommandLineOfConfigFile(

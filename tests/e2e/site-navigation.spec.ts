@@ -41,7 +41,7 @@ test.describe('complete site navigation', () => {
       await page.goto('/')
       await expect(page).toHaveURL('/')
       await expect(page.locator('.preview-note')).toHaveText(
-        'Public source · npm alpha'
+        'MIT license · npm alpha'
       )
       await expect(page.locator('.showcase-context')).toContainText(
         'Each app defines its own data and rules.'
@@ -95,7 +95,7 @@ test.describe('complete site navigation', () => {
         await expect(page).toHaveURL('/docs/compare/' + slug + '.html')
         await expect(page.locator('h1')).toContainText(name)
         await expect(page.locator('main')).toContainText(
-          'GraphSpotlight 0.1.0-alpha.1 is available from npm.'
+          'GraphSpotlight 0.1.0-alpha.3 is available from npm.'
         )
         await page.goBack()
       }
@@ -103,7 +103,7 @@ test.describe('complete site navigation', () => {
     await page.goto('/')
     await page.getByRole('link', { name: 'Get started', exact: true }).click()
     await expect(page.locator('main')).toContainText(
-      'All 23 SDK packages are available on npm as 0.1.0-alpha.1.'
+      'All 23 SDK packages are available on npm as 0.1.0-alpha.3.'
     )
     await page.goto('/')
     await page.getByRole('link', { name: 'Install the npm alpha' }).click()
@@ -189,7 +189,7 @@ test.describe('complete site navigation', () => {
   })
 
   for (const example of manifest.examples) {
-    test(`gallery opens ${example.id}`, async ({ page }) => {
+    test(`gallery opens ${example.id}`, async ({ page, browserName }) => {
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
       const usesBasemap = example.id.endsWith('-geographic-infrastructure')
@@ -200,7 +200,8 @@ test.describe('complete site navigation', () => {
       const openExample = page
         .locator(`[data-example-id="${example.id}"]`)
         .getByRole('link', { name: /^Open example:/ })
-      if (usesBasemap) {
+      // Playwright does not report worker scripts in Firefox.
+      if (usesBasemap && browserName !== 'firefox') {
         const [worker] = await Promise.all([
           page.waitForResponse((response) =>
             mapWorkerPath.test(new URL(response.url()).pathname)
@@ -553,7 +554,7 @@ test.describe('primary destinations on a fresh visit', () => {
           : page
         if (story) {
           await expect(
-            surface.locator('.graph-lab-canvas canvas').first()
+            surface.locator('.surface canvas').first()
           ).toBeInViewport({ ratio: 0.98 })
         }
         const root = surface.locator('html')
@@ -577,7 +578,8 @@ test.describe('primary destinations on a fresh visit', () => {
           'Examples',
           'Playground',
           'API',
-          'Storybook'
+          'Storybook',
+          'Blog'
         ])
         expect(
           await links.evaluateAll((items) =>
@@ -596,7 +598,8 @@ test.describe('primary destinations on a fresh visit', () => {
             '/gallery/#examples',
             '/playground/index.html',
             '/docs/api/reference/index.html',
-            '/storybook/'
+            '/storybook/',
+            '/blog/'
           ].map((value) => '/preview' + value)
         )
         expect(
@@ -685,7 +688,14 @@ test('Tab reveals each destination inside the narrow Storybook header', async ({
   const tab =
     browserName === 'webkit' && platform() === 'darwin' ? 'Alt+Tab' : 'Tab'
   await nav.getByRole('link', { name: 'Home', exact: true }).focus()
-  for (const name of ['Docs', 'Examples', 'Playground', 'API', 'Storybook']) {
+  for (const name of [
+    'Docs',
+    'Examples',
+    'Playground',
+    'API',
+    'Storybook',
+    'Blog'
+  ]) {
     await page.keyboard.press(tab)
     const item = nav.getByRole('link', { name, exact: true })
     await expect(item).toBeFocused()

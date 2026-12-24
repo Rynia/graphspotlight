@@ -1,3 +1,8 @@
+---
+title: 'Getting Started: Draw Your First Graph'
+description: Install the npm alpha, draw a small service map in TypeScript or React and replace the sample with your own data.
+---
+
 # Getting started
 
 Install a package, draw a small service map and replace the data with your own.
@@ -10,16 +15,26 @@ The quickstarts use the same data and take you to the same result.
   <a href="./react.html"><strong>React →</strong><span>Render the graph with a component that cleans up after itself.</span></a>
 </div>
 
+To try it without installing anything, edit the
+[TypeScript starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/vanilla)
+or the [React starter](https://stackblitz.com/github/kwitosse/graphspotlight/tree/main/examples/starters/react)
+in your browser with StackBlitz.
+
 Vue, Svelte and Angular have their own components. See the
 [Vue guide](../concepts/vue.md) and the
 [Svelte and Angular guide](../concepts/svelte-angular.md).
 
 ## Install the packages
 
-Each quickstart begins with its install command. The
-[installation guide](./isolated-consumers.md) lists every way to install
-GraphSpotlight. All 23 SDK packages are available on npm as `0.1.0-alpha.1`. It also covers pnpm, TypeScript settings, server rendering and workers. If you received a private preview, use the
-[matching tarball instructions](./isolated-consumers.md#install-a-supplied-preview-in-your-app).
+Most React apps need two packages:
+
+```sh
+npm install @graphspotlight/react @graphspotlight/layouts
+```
+
+The TypeScript quickstart lists its own command. The
+[installation guide](./isolated-consumers.md) also covers Next.js, workers and a
+content security policy. All 23 SDK packages are available on npm as `0.1.0-alpha.3`.
 
 ## What GraphSpotlight does for you
 
@@ -33,6 +48,7 @@ parts, and [project status](../project-status.md) lists the current limits.
 1. [Map your own records](./vanilla-payments.md) to nodes and edges, or follow
    the [React version](./react-payments.md).
 2. [Choose a layout](../guides/layouts.md) that fits the structure of your data.
+   For thousands of nodes, read [large graphs](../guides/large-graphs.md).
 3. [Style nodes and edges](../guides/styling.md) from fields in your records.
 4. [Look up a common task](../guides/common-tasks.md), such as highlighting
    neighbors or downloading a PNG.

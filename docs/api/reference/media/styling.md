@@ -1,3 +1,8 @@
+---
+title: Graph Themes and Style Overrides
+description: Reference for themes, light and dark presets, per-item style overrides and hover and selection styles of nodes and edges.
+---
+
 # Themes and styles
 
 Set themes, per-item overrides and interaction styles for nodes and edges.
@@ -127,8 +132,10 @@ The style priority order is:
 4. interaction overlays
 
 Interaction overlays apply in this order: dimmed context, programmatic
-highlight, hover, focus, selection, active drag.
-Later overlays win for the same property only.
+highlight, hover, selection, focus, active drag.
+Later overlays win for the same property only. For an item that is selected and
+focused, both stroke widths add up, so that keyboard users see the focus and the
+selection. On labels, selection wins over focus.
 
 ## Theme input
 
@@ -208,7 +215,8 @@ interaction overlays. Node outline widths use CSS pixels.
 
 ## Reusable light and dark presets
 
-Import `GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from
+The constants still carry the project's earlier name, Graphora. Import
+`GRAPHORA_LIGHT_THEME` or `GRAPHORA_DARK_THEME` from
 `@graphspotlight/renderer` and pass it directly as `createGraphEngine({ theme })`.
 Light is the canonical `DEFAULT_RENDER_THEME`; both presets and all nested
 objects are frozen. Resolution copies caller overrides into immutable tokens.

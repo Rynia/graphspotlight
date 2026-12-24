@@ -1,3 +1,8 @@
+---
+title: 'Accessible Graphs: Keyboard, Touch, Screen Reader'
+description: What the graph components offer for keyboard, touch and screen readers, and what your app needs to add.
+---
+
 # Accessibility and input
 
 The React, Vue, Svelte and Angular components contain a hidden list of the nodes and edges, so people can reach, select and move graph items with the keyboard and find them with a screen reader. Details, commands and other controls belong to your app.
@@ -58,8 +63,10 @@ yourself with `attachGraphItemList`.
 ### Turn it off
 
 Pass `itemList={false}` if your app already offers keyboard access to the graph
-items or binds the same keys. The component is then one focusable image, as
-before. In React, an explicit `role="img"` does the same.
+items or binds the same keys. The component is then an image without a tab stop.
+In React, an explicit `role="img"` does the same. In React and Vue, add
+`tabIndex={0}` or `tabindex="0"` if your keys work while the graph has the focus.
+In React, a graph with `onContextMenu` stays a tab stop for Shift+F10.
 
 ### Limits
 

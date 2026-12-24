@@ -9,7 +9,8 @@ import { appearanceHead } from './product-appearance-head.mjs'
 import { renderDemoContext } from './demo-context.mjs'
 import { writeSiteAgentDocs } from './agent-docs.mjs'
 import { writeHome } from './site-home.mjs'
-import { applySiteMetadata } from './site-metadata.mjs'
+import { applySiteMetadata, SITE_ORIGIN } from './site-metadata.mjs'
+import { buildBlog } from '../blog/build.mjs'
 import { createRootRecoveryPage } from './recovery-page.mjs'
 import { sourceViewerHref, writeSourceViewers } from './source-viewer.mjs'
 import { fileURLToPath, URL } from 'node:url'
@@ -185,7 +186,15 @@ for (const example of manifest.examples) {
   }
   if (/(first-graph|quick-start)$/.test(example.path)) {
     // The docs already provide navigation around these embedded views.
-    await cp(previewFile, path.join(path.dirname(previewFile), 'embed.html'))
+    const embed = await readFile(previewFile, 'utf8')
+    // A finger that starts on an embedded graph must still scroll the guide.
+    await writeFile(
+      path.join(path.dirname(previewFile), 'embed.html'),
+      embed.replace(
+        '</head>',
+        '<style>.graph, .graph * { touch-action: pan-y !important }</style></head>'
+      )
+    )
   }
   const sourcePair = sourcePairs.find((pair) => pair.includes(example))
   const sourceHref = sourcePair
@@ -260,6 +269,10 @@ for (const sourcePath of [
   'examples/angular/basic/src/main.ts',
   'examples/svelte/basic/src/App.svelte',
   'examples/svelte/basic/src/demo-bindings.ts',
+  'examples/angular/building-blocks/src/main.ts',
+  'examples/svelte/building-blocks/src/App.svelte',
+  'examples/svelte/building-blocks/src/graphs.ts',
+  'examples/vue/building-blocks/src/main.ts',
   'examples/vue/standalone-2.7/main.ts',
   'examples/vanilla/edge-editing/src/main.ts',
   'examples/vanilla/edge-editing/src/style.css',
@@ -280,6 +293,15 @@ for (const sourcePath of [
   'examples/playground/src/code.ts',
   'examples/playground/src/share.ts',
   'examples/playground/src/GraphStage.tsx',
+  'examples/react/npm-explorer/src/registry.ts',
+  'examples/react/npm-explorer/src/resolve.ts',
+  'examples/react/npm-explorer/src/insights.ts',
+  'examples/react/npm-explorer/src/project.ts',
+  'examples/react/npm-explorer/src/rings.ts',
+  'examples/react/npm-explorer/src/link.ts',
+  'examples/react/npm-explorer/src/app.tsx',
+  'examples/react/npm-explorer/src/search.tsx',
+  'examples/react/npm-explorer/src/panel.tsx',
   'examples/react/service-map/src/otlp.ts',
   'examples/react/service-map/src/service-map.ts',
   'examples/react/service-map/src/load.ts',
@@ -358,8 +380,15 @@ const sourceViewers = await writeSourceViewers({
 process.stdout.write(`Rendered ${sourceViewers} source viewer pages\n`)
 await writeFile(path.join(output, 'revision.txt'), `${revision}\n`)
 await writeHome(output)
+const articles = await buildBlog({
+  demos: path.join(root, 'dist/blog/demos'),
+  output,
+  home: await readFile(path.join(output, 'index.html'), 'utf8'),
+  origin: SITE_ORIGIN
+})
+process.stdout.write(`Rendered ${articles.size} blog posts\n`)
 await writeSiteAgentDocs(output)
-await applySiteMetadata(output, root)
+await applySiteMetadata(output, root, articles)
 
 process.stdout.write(`Assembled standalone site in ${output}\n`)
 

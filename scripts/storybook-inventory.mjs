@@ -14,8 +14,7 @@ export const standaloneDemos = [
     title: 'Use the Angular graph component',
     section: 'angular',
     task: 'integration',
-    description:
-      'Bind graph data and events in Angular, then recover from an invalid update.',
+    description: 'Bind data, styles and events to one Angular component.',
     prompt:
       'Inspect the inputs, select a node, add a service, then submit and recover from an invalid update.',
     previewPath: '../angular/basic/index.html',
@@ -28,14 +27,73 @@ export const standaloneDemos = [
     title: 'Use the Svelte graph component',
     section: 'svelte',
     task: 'integration',
-    description:
-      'Bind graph data and a controlled selection in Svelte, then remount the component.',
+    description: 'Pass data and callbacks to one Svelte component.',
     prompt:
       'Select a node, add a service, then remount and check the new graph.',
     previewPath: '../svelte/basic/index.html',
     sourcePath: 'examples/svelte/basic/src/App.svelte',
     guidePath: '/docs/concepts/svelte-angular.html',
     features: ['svelte binding', 'lifecycle']
+  },
+  {
+    id: 'vue-building-blocks',
+    title: 'Add groups, a minimap and a tree in Vue',
+    section: 'vue',
+    task: 'integration',
+    description:
+      'Draw groups that open and close, add zoom buttons and a minimap, and collapse the branches of a tree in Vue.',
+    prompt:
+      'Close a group with its button, move in the minimap, then close a branch of the org chart.',
+    previewPath: '../vue/building-blocks/index.html',
+    sourcePath: 'examples/vue/building-blocks/src/main.ts',
+    guidePath: '/docs/concepts/vue.html',
+    features: [
+      'vue binding',
+      'groups',
+      'minimap',
+      'zoom controls',
+      'collapsible tree'
+    ]
+  },
+  {
+    id: 'svelte-building-blocks',
+    title: 'Add groups, a minimap and a tree in Svelte',
+    section: 'svelte',
+    task: 'integration',
+    description:
+      'Draw groups that open and close, add zoom buttons and a minimap, and collapse the branches of a tree in Svelte.',
+    prompt:
+      'Close a group with its button, move in the minimap, then close a branch of the org chart.',
+    previewPath: '../svelte/building-blocks/index.html',
+    sourcePath: 'examples/svelte/building-blocks/src/App.svelte',
+    guidePath: '/docs/concepts/svelte-angular.html',
+    features: [
+      'svelte binding',
+      'groups',
+      'minimap',
+      'zoom controls',
+      'collapsible tree'
+    ]
+  },
+  {
+    id: 'angular-building-blocks',
+    title: 'Add groups, a minimap and a tree in Angular',
+    section: 'angular',
+    task: 'integration',
+    description:
+      'Draw groups that open and close, add zoom buttons and a minimap, and collapse the branches of a tree in Angular.',
+    prompt:
+      'Close a group with its button, move in the minimap, then close a branch of the org chart.',
+    previewPath: '../angular/building-blocks/index.html',
+    sourcePath: 'examples/angular/building-blocks/src/main.ts',
+    guidePath: '/docs/concepts/svelte-angular.html',
+    features: [
+      'angular binding',
+      'groups',
+      'minimap',
+      'zoom controls',
+      'collapsible tree'
+    ]
   },
   {
     id: 'vue-standalone-27',

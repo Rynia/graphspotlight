@@ -1,3 +1,8 @@
+---
+title: Interactive Dependency Graph in React
+description: 'Build a dependency explorer in React: search services, trace a path, filter without losing context and inspect a connection.'
+---
+
 # Explore a dependency graph
 
 The dependency explorer is GraphSpotlight's most complete product example. It uses a
@@ -90,7 +95,7 @@ explicitly fictional and available at its existing entry.
 ### Real workspace provenance
 
 The checked-in dataset projects GraphSpotlight's own workspace manifests.
-The current snapshot contains 23 packages and 55 directed internal dependencies.
+The current snapshot contains 23 packages and 59 directed internal dependencies.
 The dataset identifies its inputs by content hash; links point to the current
 manifest in the repository.
 

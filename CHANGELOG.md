@@ -23,6 +23,12 @@ and artifact provenance. The [npm record][npm-core] documents Core's first
 synchronized after a store observer throws in Core and Engine, and adds the
 opt-in `touchHitRadius` for larger touch targets in Editing.
 
+`0.1.0-alpha.2` was also published on December 23, 2026. Graphs without positions
+arrange themselves, and the notes list changed defaults and new options.
+
+`0.1.0-alpha.3` followed on December 24, 2026, with a clearer first layout, building
+blocks for all four frameworks and six more node shapes.
+
 The public GitHub [Releases][releases] and [Tags][tags] listings were empty at
 the history audit.
 

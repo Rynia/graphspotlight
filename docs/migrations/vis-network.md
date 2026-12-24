@@ -1,3 +1,8 @@
+---
+title: Migrate From vis-network to TypeScript or React
+description: Map vis-network options to GraphSpotlight, convert a DataSet to nodes and edges, and see what behaves differently and when to stay.
+---
+
 # Move from vis-network
 
 Use this guide when you show a network with vis-network and want TypeScript or
@@ -14,8 +19,8 @@ React components, more layouts or a view that keeps its shape. You can keep
   toolbar for adding and editing nodes. In GraphSpotlight, your app builds these
   controls.
 - You use many of its node shapes, such as `database`, `star` or `image`.
-  GraphSpotlight has four: `circle`, `square`, `diamond` and `rounded-rect`.
-  Others need [your own drawing code](../concepts/custom-canvas-visuals.md).
+  GraphSpotlight has [ten simple shapes](../guides/styling.md), but not these.
+  They need [your own drawing code](../concepts/custom-canvas-visuals.md).
 - You need a stable release. GraphSpotlight is a public alpha.
 
 ## What maps to what

@@ -1,13 +1,57 @@
 # GraphSpotlight release notes
 
-The current npm alpha is `0.1.0-alpha.1`. All 23 SDK packages share this
+The current npm alpha is `0.1.0-alpha.3`. All 23 SDK packages share this
 version. Source-checkout manifests use `0.0.0` for
 workspace builds. See [project status](docs/project-status.md) and
 [release policy](docs/releases.md).
 
-## 0.1.0-alpha.2 (in preparation)
+## 0.1.0-alpha.3
 
-Not on npm yet.
+Published on December 24, 2026. All 23 packages carry an npm provenance
+attestation.
+
+**Breaking and changed defaults**
+
+- A graph without positions and without a `layout` looks different: the first
+  layout has fewer folds and crossings and reserves the size of cards and other
+  sized nodes. Saved positions and your own layouts do not change.
+- `itemList={false}` no longer leaves an empty tab stop. If your app handles keys
+  while the graph has the focus, pass `tabIndex={0}` in React or `tabindex="0"`
+  in Vue. In React, a graph with `onContextMenu` stays a tab stop.
+- After a move with Shift and an arrow key, the item list announces the distance
+  instead of coordinates. `movedLabel` translates the text.
+
+**New**
+
+- **Building blocks for React, Vue, Svelte and Angular:** zoom buttons, a minimap
+  and panels for your own content inside the graph. In Angular they are
+  `graphspotlight-controls`, `graphspotlight-minimap` and
+  `graphspotlight-panel`.
+- **Groups and trees:** `groups` draws named, nested boxes that close into one
+  node. `collapsible` opens and closes the branches of a tree and keeps the
+  pressed node in place. Both need the Canvas renderer.
+- **Node shapes:** `ellipse`, `pill`, `triangle`, `pentagon`, `hexagon` and
+  `octagon` on Canvas, WebGL, in SVG exports and in the minimap.
+- **Layout:** `createInitialLayout()` offers the new first layout for your own
+  calls.
+- **Svelte and Angular:** the components accept `fitToViewOnLayout`.
+
+**Fixed**
+
+- The keyboard focus stays visible on selected nodes and edges.
+- The first layout of a large graph no longer blocks the page.
+
+**Known limitations**, to be fixed in the next alpha:
+
+- A second `GraphMinimap` in the same React graph removes the whole graph.
+- In React, `GraphControls` rejects a typed `view` in TypeScript.
+- In Vue, the options for group boxes and collapse buttons do not react to changes
+  after mounting.
+
+## 0.1.0-alpha.2
+
+Published on December 23, 2026. All 23 packages carry an npm provenance
+attestation. The `alpha` tag stays on `0.1.0-alpha.1`.
 
 **Breaking and changed defaults**
 
@@ -86,7 +130,7 @@ version.
 **Known limitation:** Graphs that use the experimental
 `@graphspotlight/renderer-webgl` do not respond to pointer or wheel input in the
 framework components or with `attachGraphInput()`. The default Canvas renderer is
-not affected. `0.1.0-alpha.0` has the same limitation. A fix is planned for
+not affected. `0.1.0-alpha.0` has the same limitation. Fixed in
 `0.1.0-alpha.2`.
 
 ## Getting started and exploring dependencies
